@@ -30,6 +30,7 @@ As implementation and tooling are added, update this map from the checked-in rep
 ## Git Workflow
 
 - Work in this repository checkout and inspect `git status` before changing files.
+- Run all `gh` commands only from this repository's root. Before each invocation, verify that `pwd` matches `git rev-parse --show-toplevel`; never run `gh` from another checkout or directory.
 - Stage only files covered by the user's request, and review the staged diff before committing.
 - Do not stage, commit, push, create or update pull requests, or mutate GitHub issues unless the user explicitly asks.
 

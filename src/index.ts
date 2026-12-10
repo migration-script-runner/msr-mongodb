@@ -1,5 +1,8 @@
+import type {Config, IDB, IRunnerOptions} from '@migration-script-runner/core';
+
 /**
- * Public package entry point. MongoDB adapter APIs will be exported here as
- * they are implemented in the v1.0.0 workstream.
+ * Minimal runner options shared with MSR Core for the MongoDB adapter.
+ *
+ * @public
  */
-export {};
+export type MongoRunnerOptions = IRunnerOptions<IDB, Config>;

@@ -13,3 +13,9 @@ The owner-approved v1.0.0 target databases are MongoDB Server 8.0 and 9.0. Separ
 ## License
 
 MSR MongoDB is distributed under the [MIT License with Commons Clause and Attribution Requirements](LICENSE).
+
+## Project policies
+
+- [Contributing](CONTRIBUTING.md) — development setup and validation commands.
+- [Security Policy](SECURITY.md) — current vulnerability reporting guidance.
+- [Code of Conduct](CODE_OF_CONDUCT.md) — community standards and enforcement route.

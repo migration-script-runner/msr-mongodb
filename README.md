@@ -2,11 +2,13 @@
 
 [💻 GitHub](https://github.com/migration-script-runner/msr-mongodb)
 
-The goal of MSR MongoDB is to provide a MongoDB adapter for Migration Script Runner (MSR).
+MSR MongoDB is the MongoDB adapter project for Migration Script Runner (MSR).
 
 ## Development status
 
-This repository is an initial project scaffold. It does not yet contain a MongoDB adapter implementation, package metadata, tests, or usage documentation. Installation and usage instructions will be added when those are available.
+The repository now contains the initial npm package and TypeScript toolchain foundation. The MongoDB adapter implementation, user-facing installation and usage guidance, and isolated MongoDB integration environment are still being developed. The package foundation does not yet expose MongoDB migration behavior, and no release has been published.
+
+The owner-approved v1.0.0 target databases are MongoDB Server 8.0 and 9.0. Separately, the package baseline is the official MongoDB Node.js driver 7.10, with driver 7.6–7.10 as the compatibility-check range and Node.js 22/24 as runtime targets. The planned integration matrix has not yet been run against either server version.
 
 ## License
 

@@ -5,7 +5,23 @@ type IsEqual<Left, Right> = (<Value>() => Value extends Left ? 1 : 2) extends
     (<Value>() => Value extends Right ? 1 : 2) ? true : false;
 type Assert<Value extends true> = Value;
 
-/** Compile-time check that the package export is the minimal Core contract. */
-export type MongoRunnerOptionsMatchesCore = Assert<
+interface SpecializedMongoDatabase extends IDB {
+    databaseName: string;
+}
+
+interface SpecializedMongoConfig extends Config {
+    connectionString: string;
+}
+
+/** Compile-time check that default package options match the Core contract. */
+export type DefaultMongoRunnerOptionsMatchCore = Assert<
     IsEqual<MongoRunnerOptions, IRunnerOptions<IDB, Config>>
+>;
+
+/** Compile-time check that package options preserve specialized adapter types. */
+export type SpecializedMongoRunnerOptionsMatchCore = Assert<
+    IsEqual<
+        MongoRunnerOptions<SpecializedMongoDatabase, SpecializedMongoConfig>,
+        IRunnerOptions<SpecializedMongoDatabase, SpecializedMongoConfig>
+    >
 >;

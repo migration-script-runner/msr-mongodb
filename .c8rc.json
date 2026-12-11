@@ -1,0 +1,10 @@
+{
+  "all": true,
+  "include": ["dist/**/*.js"],
+  "exclude": [
+    "dist/interface/IMongoDB.js",
+    "dist/model/MongoRunnerOptions.js"
+  ],
+  "reports-dir": "coverage",
+  "temp-directory": "coverage/tmp"
+}

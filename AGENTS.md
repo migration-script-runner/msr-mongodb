@@ -17,6 +17,7 @@ The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`. The adapte
 - `test/unit/` covers config safety, package metadata and support-matrix wording; `test/types/` checks public exports at compile time; `test/package/` checks the built package entry point and CLI artifact.
 - `docker-compose.integration.yml` defines loopback-only, disposable MongoDB Server `8.0.40` and `9.0.9` services pinned by multi-architecture image digest. `test/integration/` checks the dedicated local URI and server version, executes migrations through API and CLI, verifies history and failure behavior, and cleans up unique databases/services. These tests cover standalone topology only.
 - `.github/workflows/` contains main-branch/PR CI, production dependency audit, Markdown documentation checks, PR title validation, and tag-triggered npm provenance publishing. PR validation is read-only and does not receive application secrets.
+- `.c8rc.json` configures source-mapped coverage for runtime code; `.husky/pre-commit` runs the strict local coverage gate.
 - `CONTRIBUTING.md` documents local setup and current package and integration commands; `SECURITY.md` and `CODE_OF_CONDUCT.md` describe reporting limitations and community standards.
 - `docs/v1.0.0-support-matrix.md` records approved targets, tested adapter behavior, and remaining topology/transaction/backup decisions.
 - `docs/getting-started.md` documents checkout setup, connection configuration, CLI/library usage, and adapter limits; `README.md` links to it.
@@ -32,6 +33,8 @@ Run these from the repository root after `npm ci`:
 - `npm run test:types` — compile the public-export type test.
 - `npm run test:package` — verify the built package self-reference.
 - `npm test` — build, lint, and run unit, type, and package tests.
+- `npm run test:coverage` — report statement, branch, function, and line coverage across unit, package, and isolated integration suites.
+- `npm run test:coverage:strict` — run the full local suite and enforce 100% coverage in each dimension; requires Docker Compose.
 - `npm run test:integration` — start each pinned MongoDB service in a disposable Compose project, run the integration smoke test, and remove its containers and volumes. Requires Docker Compose.
 - `npm run test:integration:8.0` and `npm run test:integration:9.0` — run one Server target.
 - `npm run test:integration:service:8.0` / `npm run test:integration:service:9.0` — start a service manually; use `npm run test:integration:run -- 8.0` or `-- 9.0`, then `npm run test:integration:service:stop` to stop it.
@@ -39,6 +42,8 @@ Run these from the repository root after `npm ci`:
 - `npm run docs:check` — lint the README and checked-in Markdown docs.
 
 The integration configuration reads only `MSR_MONGODB_TEST_URI` and `MSR_MONGODB_EXPECTED_SERVER_VERSION`; the runner supplies a credential-free `127.0.0.1:27018` URI and explicitly overrides `MSR_MONGODB_URI` to that loopback endpoint. Tests pass explicit test configuration and never fall back to production-style `MONGODB_URI` or `.env` values. The config rejects non-loopback hosts, credentials, other ports, URI database paths, and query options before connecting. Tests use unique databases and drop them in cleanup hooks; the Compose runner removes the service and volumes even when a test fails. These checks exercise the standalone adapter path only, not replica-set or sharded behavior. `npm pack --dry-run` inspects package contents without publishing. Do not run `npm publish` or create a release tag without explicit authorization.
+
+Coverage excludes only the compiled `IMongoDB` interface and `MongoRunnerOptions` type alias because they contain no runtime behavior; their compile-time contracts are checked by `npm run test:types`. The 100% threshold is enforced locally, not as a GitHub Actions CI requirement.
 
 ## Change Expectations
 

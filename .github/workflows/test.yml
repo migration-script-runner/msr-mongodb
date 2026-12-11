@@ -32,6 +32,25 @@ jobs:
         run: npm ci
       - name: Run test suites and report LCOV without a strict threshold
         run: npm run test:coverage
+      - name: Upload coverage to Coveralls
+        if: matrix.node-version == '22.x' && hashFiles('reports/coverage/lcov.info') != ''
+        uses: coverallsapp/github-action@v2
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          file: reports/coverage/lcov.info
+          format: lcov
+          git-branch: ${{ github.head_ref || github.ref_name }}
+          git-commit: ${{ github.event.pull_request.head.sha || github.sha }}
+          fail-on-error: false
+        continue-on-error: true
+      - name: Retain LCOV report
+        if: always() && matrix.node-version == '22.x'
+        uses: actions/upload-artifact@v7
+        with:
+          name: mongodb-coverage-node22
+          path: reports/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 14
 
   integration:
     name: Driver ${{ matrix.mongodb-driver-version }} smoke on Node.js ${{ matrix.node-version }} / Server ${{ matrix.server-version }}

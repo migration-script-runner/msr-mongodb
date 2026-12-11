@@ -1,5 +1,7 @@
 # MSR: MongoDB
 
+[![Coverage Status](https://coveralls.io/repos/github/migration-script-runner/msr-mongodb/badge.svg?branch=main)](https://coveralls.io/github/migration-script-runner/msr-mongodb?branch=main)
+
 [💻 GitHub](https://github.com/migration-script-runner/msr-mongodb)
 
 MSR MongoDB is the MongoDB adapter project for Migration Script Runner (MSR).

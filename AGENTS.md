@@ -14,10 +14,10 @@ The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`. The adapte
 - `src/index.ts` exports `MongoRunner`, `MongoConfig`, `MongoConfigLoader`, `IMongoDB` and `MongoRunnerOptions`; `src/cli.ts` builds the `msr-mongodb` CLI.
 - `src/service/` contains the Mongo client wrapper, Core migration handler, schema history collection and migration record persistence.
 - `tsconfig.json` builds the source into `dist/`; `tsconfig.type-tests.json` checks public declarations without emitting files.
-- `test/unit/` covers config safety, package metadata and support-matrix wording; `test/types/` checks public exports at compile time; `test/package/` checks the built package entry point and CLI artifact.
-- `docker-compose.integration.yml` defines loopback-only, disposable MongoDB Server `8.0.40` and `9.0.9` services pinned by multi-architecture image digest. `test/integration/` checks the dedicated local URI and server version, executes migrations through API and CLI, verifies history and failure behavior, and cleans up unique databases/services. These tests cover standalone topology only.
+- `test/unit/` and `test/package/` contain TypeScript Mocha/Chai suites; `test/integration/` contains TypeScript Mocha/Chai tests against isolated MongoDB. `test/scripts/` contains JavaScript repository-script tests using Node's built-in test runner; `test/types/` checks public exports at compile time.
+- `docker-compose.integration.yml` defines loopback-only, disposable MongoDB Server `8.0.40` and `9.0.9` services pinned by multi-architecture image digest. The integration suite checks the dedicated local URI and server version, executes migrations through API and CLI, verifies history and failure behavior, and cleans up unique databases/services. These tests cover standalone topology only.
 - `.github/workflows/` contains main-branch/PR CI, production dependency audit, Markdown documentation checks, PR title validation, and tag-triggered npm provenance publishing. PR validation is read-only and does not receive application secrets.
-- `.c8rc.json` configures source-mapped coverage for runtime code; `.husky/pre-commit` runs the strict local coverage gate.
+- `.nycrc` configures TypeScript source-mapped `nyc` coverage and LCOV output at `reports/coverage/lcov.info`; `.husky/pre-commit` runs the strict local coverage gate.
 - `CONTRIBUTING.md` documents local setup and current package and integration commands; `SECURITY.md` and `CODE_OF_CONDUCT.md` describe reporting limitations and community standards.
 - `docs/v1.0.0-support-matrix.md` records approved targets, tested adapter behavior, and remaining topology/transaction/backup decisions.
 - `docs/getting-started.md` documents checkout setup, connection configuration, CLI/library usage, and adapter limits; `README.md` links to it.
@@ -28,13 +28,14 @@ The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`. The adapte
 Run these from the repository root after `npm ci`:
 
 - `npm run build` — clean and compile the TypeScript package.
+- `npm run typecheck` — type-check source, Mocha tests, and public API type tests.
 - `npm run lint` — lint source and tests.
-- `npm run test:unit` — run metadata and matrix tests.
-- `npm run test:types` — compile the public-export type test.
-- `npm run test:package` — verify the built package self-reference.
-- `npm test` — build, lint, and run unit, type, and package tests.
-- `npm run test:coverage` — report statement, branch, function, and line coverage across unit, package, and isolated integration suites.
-- `npm run test:coverage:strict` — run the full local suite and enforce 100% coverage in each dimension; requires Docker Compose.
+- `npm run test:scripts` — run isolated JavaScript repository-script tests with Node's built-in test runner.
+- `npm run test:unit` — run the TypeScript Mocha/Chai unit and built-package suites.
+- `npm run test:types` — compile the public-export type test as a standalone check.
+- `npm test` — build, type-check, lint, run script and Mocha suites, then run isolated integration tests; requires Docker Compose.
+- `npm run test:coverage` — produce statement, branch, function, and line coverage plus LCOV at `reports/coverage/lcov.info` across unit, package, and isolated integration suites. Coverage percentages do not fail CI.
+- `npm run test:coverage:strict` — run the complete local suite and enforce 100% coverage in each dimension; requires Docker Compose.
 - `npm run test:integration` — start each pinned MongoDB service in a disposable Compose project, run the integration smoke test, and remove its containers and volumes. Requires Docker Compose.
 - `npm run test:integration:8.0` and `npm run test:integration:9.0` — run one Server target.
 - `npm run test:integration:service:8.0` / `npm run test:integration:service:9.0` — start a service manually; use `npm run test:integration:run -- 8.0` or `-- 9.0`, then `npm run test:integration:service:stop` to stop it.

@@ -1,0 +1,17 @@
+{
+  "all": true,
+  "cache": false,
+  "check-coverage": false,
+  "exclude-after-remap": false,
+  "extension": [".js"],
+  "include": ["dist/**/*.js"],
+  "exclude": [
+    "src/interface/IMongoDB.ts",
+    "src/model/MongoRunnerOptions.ts"
+  ],
+  "report-dir": "./reports/coverage",
+  "temp-dir": "./.nyc_output",
+  "sourceMap": true,
+  "reporter": ["lcov", "text", "text-summary"],
+  "instrument": true
+}

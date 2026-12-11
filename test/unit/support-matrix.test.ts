@@ -1,9 +1,9 @@
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { URL } from 'node:url';
-import test from 'node:test';
+import { assert } from 'chai';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { it as test } from 'mocha';
 
-const supportMatrix = await readFile(new URL('../../docs/v1.0.0-support-matrix.md', import.meta.url), 'utf8');
+const supportMatrix = readFileSync(resolve(__dirname, '../../docs/v1.0.0-support-matrix.md'), 'utf8');
 
 test('support plan distinguishes MongoDB Server targets from driver/runtime versions', () => {
   assert.match(supportMatrix, /MongoDB Server targets.*Server `8\.0` and `9\.0`/s);

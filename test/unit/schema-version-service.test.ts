@@ -1,15 +1,22 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
+import { assert } from 'chai';
+import { it as test } from 'mocha';
 import { MongoServerError } from 'mongodb';
+import type { Db } from 'mongodb';
 import { SchemaVersionService } from '../../dist/service/SchemaVersionService.js';
 
-function createDatabase(overrides = {}) {
-  return {
+interface DatabaseOverrides {
+  collection?: () => unknown;
+  listCollections?: () => { hasNext: () => Promise<boolean> };
+  createCollection?: () => Promise<unknown>;
+}
+
+function createDatabase(overrides: DatabaseOverrides = {}): Db {
+  return Object.assign(Object.create(null), {
     collection: () => ({}),
     listCollections: () => ({ hasNext: async () => false }),
     createCollection: async () => ({}),
     ...overrides
-  };
+  }) as Db;
 }
 
 test('SchemaVersionService treats an existing history collection as already created', async () => {
@@ -29,7 +36,10 @@ test('SchemaVersionService rethrows errors other than duplicate collection creat
   });
   const service = new SchemaVersionService(database, 'schema_versions');
 
-  await assert.rejects(service.createTable('schema_versions'), (error) => error === failure);
+  await service.createTable('schema_versions').then(
+    () => assert.fail('Expected collection creation to reject.'),
+    (error: unknown) => assert.equal(error, failure)
+  );
 });
 
 test('SchemaVersionService reports an absent history collection without reading indexes', async () => {

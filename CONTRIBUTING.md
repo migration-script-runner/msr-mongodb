@@ -10,14 +10,14 @@ The package supports Node.js `^22.13.0` or `^24.0.0`, as declared in [`package.j
 npm ci
 ```
 
-Run the package checks and Markdown check:
+Run the full test suite and Markdown check:
 
 ```bash
 npm test
 npm run docs:check
 ```
 
-`npm test` builds the TypeScript package, runs lint, unit tests, public type checks, and the package entrypoint test. `npm run docs:check` checks Markdown formatting. These package checks do not require Docker and do not connect to MongoDB.
+`npm test` builds and type-checks the package and TypeScript tests, runs lint and isolated JavaScript repository-script tests, then runs unit/package and integration suites. The integration suites require Docker Compose and use only the dedicated loopback MongoDB services described below. `npm run test:unit` runs the TypeScript Mocha/Chai unit and built-package suites without Docker. `npm run typecheck` checks source, tests, and public exports. `npm run test:scripts` runs the isolated JavaScript repository-script tests with Node's built-in test runner. `npm run docs:check` checks Markdown formatting.
 
 ## MongoDB integration smoke tests
 
@@ -31,7 +31,7 @@ npm run test:integration:8.0
 npm run test:integration:9.0
 ```
 
-The runner starts the selected Compose service, waits for its health check, runs the smoke test with a unique database and collection, prints service logs on failure, then drops test data and removes the container. The test verifies the server major/minor version and a fixture round-trip; it does not test adapter migration behavior. Later implementation work must add its own behavioral tests. The same npm commands can be used by CI; workflow configuration is tracked separately.
+The runner starts the selected Compose service, waits for its health check, runs TypeScript Mocha/Chai integration tests with unique databases and collections, prints service logs on failure, then drops test data and removes the container. The suite verifies the server major/minor version, fixture round-trip, public API and CLI migrations, schema history, repeat-run idempotency, failure semantics, and cleanup. The same npm commands can be used by CI; workflow configuration is tracked separately.
 
 For manual diagnosis, start one service, run the smoke test against it, inspect its logs if needed, and stop it:
 
@@ -50,9 +50,9 @@ The [Docker Official MongoDB image](https://hub.docker.com/_/mongo) and [MongoDB
 
 ## Coverage and local quality gate
 
-Run `npm run test:coverage` to report statement, branch, function, and line coverage across unit, package, and isolated MongoDB integration tests. Run `npm run test:coverage:strict` to enforce 100% in each dimension; the pre-commit hook runs this strict command and requires Docker Compose for the Server 8.0/9.0 integration tests.
+Run `npm run test:coverage` to report statement, branch, function, and line coverage across unit, package, and isolated MongoDB integration tests. It writes LCOV to `reports/coverage/lcov.info`; CI reports coverage without enforcing a percentage threshold. Run `npm run test:coverage:strict` to enforce 100% in each dimension; the pre-commit hook runs this strict command and requires Docker Compose for the Server 8.0/9.0 integration tests.
 
-Coverage source maps the compiled runtime files back to TypeScript. The only exclusions are `IMongoDB.ts` and `MongoRunnerOptions.ts`: both define compile-time types and produce no executable behavior. Their contracts remain checked by `npm run test:types`. GitHub Actions reports coverage from the package and isolated adapter integration suites but does not enforce the strict 100% threshold; only the local pre-commit hook does.
+Coverage uses `nyc` 18 and source maps the compiled runtime files back to TypeScript. The only exclusions are `IMongoDB.ts` and `MongoRunnerOptions.ts`: both define compile-time types and produce no executable behavior. Their contracts remain checked by `npm run typecheck` and `npm run test:types`. GitHub Actions reports LCOV from the package and isolated adapter integration suites but does not enforce the strict 100% threshold; only the local pre-commit hook does.
 
 ## GitHub Actions
 

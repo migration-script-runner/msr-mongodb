@@ -1,13 +1,13 @@
-import assert from 'node:assert/strict';
+import { assert } from 'chai';
 import process from 'node:process';
-import test from 'node:test';
+import { it as test } from 'mocha';
 import { reportCliError } from '../../dist/cli.js';
 
 test('CLI error reporter formats Error instances and sets a failing process status', () => {
   const originalError = globalThis.console.error;
   const originalExitCode = process.exitCode;
-  const messages = [];
-  globalThis.console.error = (message) => messages.push(message);
+  const messages: string[] = [];
+  globalThis.console.error = (message: string) => { messages.push(message); };
 
   try {
     process.exitCode = 0;
@@ -24,8 +24,8 @@ test('CLI error reporter formats Error instances and sets a failing process stat
 test('CLI error reporter formats non-Error values', () => {
   const originalError = globalThis.console.error;
   const originalExitCode = process.exitCode;
-  const messages = [];
-  globalThis.console.error = (message) => messages.push(message);
+  const messages: string[] = [];
+  globalThis.console.error = (message: string) => { messages.push(message); };
 
   try {
     process.exitCode = 0;

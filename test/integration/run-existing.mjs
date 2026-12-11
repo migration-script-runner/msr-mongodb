@@ -12,17 +12,14 @@ if (!supportedVersions.has(serverVersion) || extraArguments.length > 0) {
   process.exitCode = 2;
 } else {
   const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-  const integrationTests = [
-    resolve(repositoryRoot, 'test/integration/server-smoke.test.mjs'),
-    resolve(repositoryRoot, 'test/integration/adapter-migration.test.mjs')
-  ];
   const env = {
     ...process.env,
     MSR_MONGODB_TEST_URI: 'mongodb://127.0.0.1:27018',
     MSR_MONGODB_URI: 'mongodb://127.0.0.1:27018',
     MSR_MONGODB_EXPECTED_SERVER_VERSION: serverVersion
   };
-  const result = spawnSync(process.execPath, ['--test', ...integrationTests], {
+  const mocha = resolve(repositoryRoot, 'node_modules/mocha/bin/mocha.js');
+  const result = spawnSync(process.execPath, [mocha, '--config', '.mocharc.integration.cjs'], {
     cwd: repositoryRoot,
     env,
     stdio: 'inherit'

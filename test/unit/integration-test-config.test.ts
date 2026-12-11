@@ -1,6 +1,6 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
-import { resolveMongoIntegrationConfig } from '../integration/support/mongodb-test-config.mjs';
+import { assert } from 'chai';
+import { it as test } from 'mocha';
+import { resolveMongoIntegrationConfig } from '../integration/support/mongodb-test-config.ts';
 
 const safeEnvironment = {
   MSR_MONGODB_TEST_URI: 'mongodb://127.0.0.1:27018',

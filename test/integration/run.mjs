@@ -17,7 +17,6 @@ if (extraArguments.length > 0 || (requestedVersion !== 'both' && !targets.has(re
 } else {
   const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
   const composeFile = resolve(repositoryRoot, 'docker-compose.integration.yml');
-  const runExistingScript = resolve(repositoryRoot, 'test/integration/run-existing.mjs');
   const versions = requestedVersion === 'both' ? [...targets.keys()] : [requestedVersion];
 
   for (const version of versions) {
@@ -42,7 +41,7 @@ if (extraArguments.length > 0 || (requestedVersion !== 'both' && !targets.has(re
         throw new Error(start.error?.message ?? `Docker Compose failed to start MongoDB Server ${version}.`);
       }
 
-      const tests = spawnSync(process.execPath, [runExistingScript, version], {
+      const tests = spawnSync('npm', ['run', 'test:integration:run', '--', version], {
         cwd: repositoryRoot,
         env: process.env,
         stdio: 'inherit'

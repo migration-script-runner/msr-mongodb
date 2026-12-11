@@ -30,8 +30,8 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Install dependencies
         run: npm ci
-      - name: Run build, lint, unit, type, and package checks
-        run: npm test
+      - name: Run package tests and report coverage without a strict threshold
+        run: npm run test:coverage
 
   integration:
     name: Driver ${{ matrix.mongodb-driver-version }} smoke on Node.js ${{ matrix.node-version }} / Server ${{ matrix.server-version }}

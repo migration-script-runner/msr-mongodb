@@ -48,6 +48,12 @@ The runner supplies only `MSR_MONGODB_TEST_URI=mongodb://127.0.0.1:27018` and th
 
 The [Docker Official MongoDB image](https://hub.docker.com/_/mongo) and [MongoDB Docker installation guide](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-community-with-docker/) describe the service image used here.
 
+## Coverage and local quality gate
+
+Run `npm run test:coverage` to report statement, branch, function, and line coverage across unit, package, and isolated MongoDB integration tests. Run `npm run test:coverage:strict` to enforce 100% in each dimension; the pre-commit hook runs this strict command and requires Docker Compose for the Server 8.0/9.0 integration tests.
+
+Coverage source maps the compiled runtime files back to TypeScript. The only exclusions are `IMongoDB.ts` and `MongoRunnerOptions.ts`: both define compile-time types and produce no executable behavior. Their contracts remain checked by `npm run test:types`. GitHub Actions reports coverage from the package and isolated adapter integration suites but does not enforce the strict 100% threshold; only the local pre-commit hook does.
+
 ## GitHub Actions
 
 The workflows run package checks on Node.js 22 and 24, and isolated Server `8.0`/`9.0` smoke tests across both runtimes and driver endpoints `7.9.1`/`7.10.0`. The production dependency audit reads the lockfile with `npm audit --omit=dev`; the documentation workflow runs the existing `npm run docs:check` script. This repository has no generated documentation site or configured internal-link checker, so CI does not build a site or claim link validation. Pull request jobs use the PR head commit with read-only repository permissions, do not use `pull_request_target`, and do not receive application secrets. The title check validates event fields inline without checkout or token permissions; Dependabot titles are exempt.

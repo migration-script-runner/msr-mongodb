@@ -39,11 +39,25 @@ jobs:
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
-      - name: Set up Node.js 22 and npm registry
+      - name: Set up Node.js 24 and npm registry
         uses: actions/setup-node@v7.1.0
         with:
-          node-version: '22.x'
+          node-version: '24.x'
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Check npm trusted-publishing support
+        run: |
+          npm_version="$(npm --version)"
+          echo "Using npm $npm_version"
+          node --input-type=module - "$npm_version" <<'NODE'
+          import { supportsTrustedPublishing } from './.github/scripts/npm-oidc-version.mjs';
+
+          const version = process.argv[2];
+          if (!supportsTrustedPublishing(version)) {
+            console.error('npm 11.5.1 or later is required for npm trusted publishing.');
+            process.exitCode = 1;
+          }
+          NODE
       - name: Install package dependencies
         run: npm ci --ignore-scripts
       - name: Verify tag matches package version

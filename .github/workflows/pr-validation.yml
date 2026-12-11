@@ -26,13 +26,14 @@ jobs:
           node <<'NODE'
           const title = process.env.PR_TITLE ?? '';
           const author = process.env.PR_AUTHOR ?? '';
+          const validIssueTitle = /^#[1-9]\d*: [A-Z][^\r\n]*\S$/;
 
           if (author === 'dependabot[bot]') {
             console.log('Dependabot pull request titles are exempt from the human title convention.');
-          } else if (/^#\d+: [A-Z][^\r\n]+$/.test(title)) {
+          } else if (validIssueTitle.test(title)) {
             console.log('Pull request title follows the issue-numbered format.');
           } else {
-            console.error('Title must follow "#<issue number>: <title>" (for example, "#6: Add CI workflows").');
+            console.error('Title must follow "#<positive issue number>: <imperative title>" (for example, "#6: Add CI workflows").');
             process.exitCode = 1;
           }
           NODE

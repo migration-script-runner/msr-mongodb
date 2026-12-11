@@ -42,7 +42,7 @@
     "test:integration:service:8.0": "docker compose -f docker-compose.integration.yml --profile mongo8 up --detach --wait --wait-timeout 90 mongo8",
     "test:integration:service:9.0": "docker compose -f docker-compose.integration.yml --profile mongo9 up --detach --wait --wait-timeout 90 mongo9",
     "test:integration:service:stop": "docker compose -f docker-compose.integration.yml down --volumes --remove-orphans",
-    "docs:check": "markdownlint-cli2 README.md 'docs/**/*.md'",
+    "docs:check": "markdownlint-cli2 README.md AGENTS.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md 'docs/**/*.md'",
     "test:types": "tsc -p tsconfig.type-tests.json",
     "test:package": "node --test test/package/*.test.mjs"
   },

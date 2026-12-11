@@ -48,6 +48,12 @@ The runner supplies only `MSR_MONGODB_TEST_URI=mongodb://127.0.0.1:27018` and th
 
 The [Docker Official MongoDB image](https://hub.docker.com/_/mongo) and [MongoDB Docker installation guide](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-community-with-docker/) describe the service image used here.
 
+## GitHub Actions
+
+The workflows run package checks on Node.js 22 and 24, and isolated Server `8.0`/`9.0` smoke tests across both runtimes and driver endpoints `7.9.1`/`7.10.0`. The production dependency audit reads the lockfile with `npm audit --omit=dev`; the documentation workflow runs the existing `npm run docs:check` script. This repository has no generated documentation site or configured internal-link checker, so CI does not build a site or claim link validation. Pull request jobs use the PR head commit with read-only repository permissions, do not use `pull_request_target`, and do not receive application secrets. The title check validates event fields inline without checkout or token permissions; Dependabot titles are exempt.
+
+The package manifest and lockfile keep MongoDB driver `7.10.0` as the baseline. CI installs driver `7.9.1` with `--no-save --package-lock=false` only for the isolated connection smoke check; it does not alter the manifest, lockfile, or package support claim. The owner raised the planned 7.6 CI endpoint to 7.9.1 after reviewing MongoDB driver security advisories; see the [support matrix](docs/v1.0.0-support-matrix.md). The tag-only publisher uses Node.js 24 and checks for npm `11.5.1` or later, which supports npm Trusted Publishing. Configure that publisher in npm before using a release tag; it uses OIDC rather than a long-lived npm token.
+
 ## Issues and pull requests
 
 - Search existing issues before opening a new one. Describe the goal, relevant context, and steps to reproduce a problem without sharing secrets.

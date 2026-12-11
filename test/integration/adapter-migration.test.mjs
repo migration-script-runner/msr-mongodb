@@ -67,8 +67,10 @@ test(`runs a migration through the public API on MongoDB Server ${expectedServer
   });
 
   const runner = await MongoRunner.getInstance({ config: createConfig(migrations) });
+  assert.equal(await runner.getHandler().db.checkConnection(), true);
   const result = await runner.migrate();
   assert.equal(result.success, true);
+  assert.equal(result.executed.length, 2);
 
   const verificationClient = new MongoClient(uri, { directConnection: true });
   try {
@@ -94,13 +96,21 @@ test(`runs a migration through the public API on MongoDB Server ${expectedServer
       'inserted API probe',
       'inserted second probe'
     ]);
+
+    const firstRunDocuments = await database.collection('adapter_probe').find().sort({ _id: 1 }).toArray();
+    const repeatRunner = await MongoRunner.getInstance({ config: createConfig(migrations) });
+    const repeated = await repeatRunner.migrate();
+    assert.equal(repeated.success, true);
+    assert.deepEqual(repeated.executed, []);
+
+    const documentsAfterRepeat = await database.collection('adapter_probe').find().sort({ _id: 1 }).toArray();
+    const historyAfterRepeat = await database.collection(`schema_version_${runId}`)
+      .find().sort({ timestamp: 1 }).toArray();
+    assert.deepEqual(documentsAfterRepeat, firstRunDocuments);
+    assert.deepEqual(historyAfterRepeat, history);
   } finally {
     await verificationClient.close();
   }
-
-  const repeatRunner = await MongoRunner.getInstance({ config: createConfig(migrations) });
-  const repeated = await repeatRunner.migrate();
-  assert.equal(repeated.success, true);
 });
 
 test(`runs the packaged CLI against the isolated MongoDB Server ${expectedServerVersion}`, async () => {

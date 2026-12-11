@@ -4,11 +4,13 @@ import type { MongoConfig } from './model/MongoConfig';
 import { MongoConfig as MongoConfigClass, MongoConfigLoader } from './model/MongoConfig';
 import { MongoRunner } from './MongoRunner';
 import type { IMongoDB } from './interface/IMongoDB';
+import type { Command } from 'commander';
+import { getPackageVersion } from './util/packageVersion';
 
 const program = createCLI<IMongoDB, MongoRunner, MongoConfig>({
   name: 'msr-mongodb',
   description: 'MongoDB migration runner for MSR Core',
-  version: '1.0.0',
+  version: getPackageVersion(),
   configLoader: new MongoConfigLoader(),
   config: {
     folder: './migrations',
@@ -33,8 +35,19 @@ const program = createCLI<IMongoDB, MongoRunner, MongoConfig>({
   }
 });
 
+removeUnsupportedCoreSurface(program);
+
 void program.parseAsync(process.argv).catch((error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
   console.error(`MongoDB CLI error: ${message}`);
   process.exitCode = 1;
 });
+
+function removeUnsupportedCoreSurface(command: Command): void {
+  const unsupportedCommands = new Set(['backup', 'lock:status', 'lock:release']);
+  const supportedCommands = command.commands.filter((child) => !unsupportedCommands.has(child.name()));
+  Object.defineProperty(command, 'commands', { value: supportedCommands });
+
+  const supportedOptions = command.options.filter((option) => option.long !== '--backup-mode' && option.long !== '--no-lock');
+  Object.defineProperty(command, 'options', { value: supportedOptions });
+}

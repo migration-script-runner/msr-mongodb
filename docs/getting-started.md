@@ -10,6 +10,8 @@ MSR MongoDB is the MongoDB adapter for Migration Script Runner Core. The package
 
 Transactions, automatic backups/rollback, distributed locking, replica-set behavior and sharded-cluster behavior are outside the implemented and tested path. MongoDB writes are not rolled back when a migration fails: inspect and repair partial changes before trying that migration again. Arrange backups outside MSR before applying migrations.
 
+The MongoDB CLI exposes migration commands only. Core's backup and locking commands and their related flags are omitted because this adapter does not implement those capabilities.
+
 ## Build the checkout
 
 ```sh

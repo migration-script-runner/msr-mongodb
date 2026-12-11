@@ -63,7 +63,7 @@ export class MongoHandler implements IDatabaseMigrationHandler<IMongoDB> {
    * @returns The MongoDB adapter name.
    */
   getName(): string {
-    return 'MSR MongoDB';
+    return 'MSR MongoDB Runner';
   }
 
   /**

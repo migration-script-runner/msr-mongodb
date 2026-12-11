@@ -66,50 +66,60 @@ test(`runs a migration through the public API on MongoDB Server ${expectedServer
     )
   });
 
-  const runner = await MongoRunner.getInstance({ config: createConfig(migrations) });
-  assert.equal(await runner.getHandler().db.checkConnection(), true);
-  const result = await runner.migrate();
-  assert.equal(result.success, true);
-  assert.equal(result.executed.length, 2);
-
-  const verificationClient = new MongoClient(uri, { directConnection: true });
+  let runner;
+  let repeatRunner;
   try {
-    await verificationClient.connect();
-    const database = verificationClient.db(databaseName);
-    assert.deepEqual(await database.collection('adapter_probe').findOne({ _id: 'api' }), {
-      _id: 'api',
-      version: expectedServerVersion
-    });
-    assert.deepEqual(await database.collection('adapter_probe').findOne({ _id: 'second' }), {
-      _id: 'second',
-      version: expectedServerVersion
-    });
-    const history = await database.collection(`schema_version_${runId}`).find().sort({ timestamp: 1 }).toArray();
-    assert.equal(history.length, 2);
-    assert.deepEqual(history.map((record) => record.timestamp), [202612110001, 202612110002]);
-    assert.deepEqual(history.map((record) => record.name), [
-      'V202612110001_create_probe.js',
-      'V202612110002_second_probe.js'
-    ]);
-    assert.equal(history.every((record) => typeof record.checksum === 'string'), true);
-    assert.deepEqual(history.map((record) => record.result), [
-      'inserted API probe',
-      'inserted second probe'
-    ]);
+    runner = await MongoRunner.getInstance({ config: createConfig(migrations) });
+    assert.equal(await runner.getHandler().db.checkConnection(), true);
+    const result = await runner.migrate();
+    assert.equal(result.success, true);
+    assert.equal(result.executed.length, 2);
 
-    const firstRunDocuments = await database.collection('adapter_probe').find().sort({ _id: 1 }).toArray();
-    const repeatRunner = await MongoRunner.getInstance({ config: createConfig(migrations) });
-    const repeated = await repeatRunner.migrate();
-    assert.equal(repeated.success, true);
-    assert.deepEqual(repeated.executed, []);
+    const verificationClient = new MongoClient(uri, { directConnection: true });
+    try {
+      await verificationClient.connect();
+      const database = verificationClient.db(databaseName);
+      assert.deepEqual(await database.collection('adapter_probe').findOne({ _id: 'api' }), {
+        _id: 'api',
+        version: expectedServerVersion
+      });
+      assert.deepEqual(await database.collection('adapter_probe').findOne({ _id: 'second' }), {
+        _id: 'second',
+        version: expectedServerVersion
+      });
+      const history = await database.collection(`schema_version_${runId}`).find().sort({ timestamp: 1 }).toArray();
+      assert.equal(history.length, 2);
+      assert.deepEqual(history.map((record) => record.timestamp), [202612110001, 202612110002]);
+      assert.deepEqual(history.map((record) => record.name), [
+        'V202612110001_create_probe.js',
+        'V202612110002_second_probe.js'
+      ]);
+      assert.equal(history.every((record) => typeof record.checksum === 'string'), true);
+      assert.deepEqual(history.map((record) => record.result), [
+        'inserted API probe',
+        'inserted second probe'
+      ]);
 
-    const documentsAfterRepeat = await database.collection('adapter_probe').find().sort({ _id: 1 }).toArray();
-    const historyAfterRepeat = await database.collection(`schema_version_${runId}`)
-      .find().sort({ timestamp: 1 }).toArray();
-    assert.deepEqual(documentsAfterRepeat, firstRunDocuments);
-    assert.deepEqual(historyAfterRepeat, history);
+      const firstRunDocuments = await database.collection('adapter_probe').find().sort({ _id: 1 }).toArray();
+      repeatRunner = await MongoRunner.getInstance({ config: createConfig(migrations) });
+      const repeated = await repeatRunner.migrate();
+      assert.equal(repeated.success, true);
+      assert.deepEqual(repeated.executed, []);
+
+      const documentsAfterRepeat = await database.collection('adapter_probe').find().sort({ _id: 1 }).toArray();
+      const historyAfterRepeat = await database.collection(`schema_version_${runId}`)
+        .find().sort({ timestamp: 1 }).toArray();
+      assert.deepEqual(documentsAfterRepeat, firstRunDocuments);
+      assert.deepEqual(historyAfterRepeat, history);
+    } finally {
+      await verificationClient.close();
+    }
   } finally {
-    await verificationClient.close();
+    try {
+      await repeatRunner?.close();
+    } finally {
+      await runner?.close();
+    }
   }
 });
 

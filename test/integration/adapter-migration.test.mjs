@@ -90,6 +90,10 @@ test(`runs a migration through the public API on MongoDB Server ${expectedServer
       'V202612110002_second_probe.js'
     ]);
     assert.equal(history.every((record) => typeof record.checksum === 'string'), true);
+    assert.deepEqual(history.map((record) => record.result), [
+      'inserted API probe',
+      'inserted second probe'
+    ]);
   } finally {
     await verificationClient.close();
   }

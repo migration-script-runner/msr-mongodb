@@ -35,6 +35,13 @@
     "lint": "eslint src test",
     "test": "npm run build && npm run lint && npm run test:unit && npm run test:types && npm run test:package",
     "test:unit": "node --test test/unit/*.test.mjs",
+    "test:integration": "node test/integration/run.mjs both",
+    "test:integration:8.0": "node test/integration/run.mjs 8.0",
+    "test:integration:9.0": "node test/integration/run.mjs 9.0",
+    "test:integration:run": "node test/integration/run-existing.mjs",
+    "test:integration:service:8.0": "docker compose -f docker-compose.integration.yml --profile mongo8 up --detach --wait --wait-timeout 90 mongo8",
+    "test:integration:service:9.0": "docker compose -f docker-compose.integration.yml --profile mongo9 up --detach --wait --wait-timeout 90 mongo9",
+    "test:integration:service:stop": "docker compose -f docker-compose.integration.yml down --volumes --remove-orphans",
     "docs:check": "markdownlint-cli2 README.md 'docs/**/*.md'",
     "test:types": "tsc -p tsconfig.type-tests.json",
     "test:package": "node --test test/package/*.test.mjs"

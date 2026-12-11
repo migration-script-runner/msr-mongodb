@@ -1,5 +1,5 @@
 import type {Config, IDB, IRunnerOptions} from '@migration-script-runner/core';
-import type {MongoRunnerOptions} from '@migration-script-runner/mongodb';
+import {MongoConfig, MongoRunner, type IMongoDB, type MongoRunnerOptions} from '@migration-script-runner/mongodb';
 
 type IsEqual<Left, Right> = (<Value>() => Value extends Left ? 1 : 2) extends
     (<Value>() => Value extends Right ? 1 : 2) ? true : false;
@@ -25,3 +25,14 @@ export type SpecializedMongoRunnerOptionsMatchCore = Assert<
         IRunnerOptions<SpecializedMongoDatabase, SpecializedMongoConfig>
     >
 >;
+
+/** Compile-time checks that the runner factory and Mongo config are public. */
+export type MongoRunnerFactoryIsAsync = Assert<
+    ReturnType<typeof MongoRunner.getInstance> extends Promise<MongoRunner> ? true : false
+>;
+
+export type MongoConfigExposesConnectionFields = Assert<
+    MongoConfig extends { uri: string; databaseName: string } ? true : false
+>;
+
+export type MongoDatabaseExtendsCoreDatabase = Assert<IMongoDB extends IDB ? true : false>;

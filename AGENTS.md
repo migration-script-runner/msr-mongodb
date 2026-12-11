@@ -4,21 +4,22 @@ These instructions apply to this repository. Treat checked-in files as the sourc
 
 ## Project Purpose and Current State
 
-MSR MongoDB is the MongoDB adapter project for Migration Script Runner (MSR). The repository has an npm and TypeScript package foundation at version `1.0.0`, including a public `MongoRunnerOptions` type alias to MSR Core. It does not yet implement a MongoDB runner or execute migration behavior. GitHub Actions validates the package and runs Docker integration smoke tests against isolated MongoDB services; those smoke tests do not exercise adapter behavior. There are no user-facing adapter installation/usage guides yet.
+MSR MongoDB is the MongoDB adapter project for Migration Script Runner (MSR). The repository has an npm and TypeScript package at version `1.0.0` with a public MongoDB runner, config, database interface and Core options type. It connects to MongoDB, stores Core migration history, and provides API and CLI migration paths. Integration tests execute migrations against disposable standalone MongoDB services. GitHub Actions also runs server/driver connection smoke checks. The npm package has not been published.
 
-The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`. They are planned support targets, not adapter-tested server support. The package baseline is MongoDB Node.js driver `7.10`; CI smoke-checks lower driver endpoint `7.9.1` separately because MongoDB release notes report security fixes in that version. Node.js runtime targets are `22/24`. Keep server versions, driver versions, and Node.js versions distinct in documentation and tests.
+The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`. The adapter's migration path has integration coverage against pinned standalone images for both lines; this does not establish replica-set or sharded behavior. The package baseline is MongoDB Node.js driver `7.10`; CI smoke-checks lower driver endpoint `7.9.1` separately because MongoDB release notes report security fixes in that version. Node.js runtime targets are `22/24`. Keep server versions, driver versions, and Node.js versions distinct in documentation and tests.
 
 ## Repository Map
 
 - `package.json` and `package-lock.json` define package identity, exports, dependencies, supported Node engines, and npm scripts.
-- `src/index.ts` exports the currently available public type alias. Add actual adapter APIs only with their implementation.
+- `src/index.ts` exports `MongoRunner`, `MongoConfig`, `MongoConfigLoader`, `IMongoDB` and `MongoRunnerOptions`; `src/cli.ts` builds the `msr-mongodb` CLI.
+- `src/service/` contains the Mongo client wrapper, Core migration handler, schema history collection and migration record persistence.
 - `tsconfig.json` builds the source into `dist/`; `tsconfig.type-tests.json` checks public declarations without emitting files.
-- `test/unit/` covers package metadata and support-matrix wording; `test/types/` checks package exports at compile time; `test/package/` checks the built package entry point. These are not MongoDB server integration tests.
-- `docker-compose.integration.yml` defines loopback-only, disposable MongoDB Server `8.0.40` and `9.0.9` services pinned by multi-architecture image digest. `test/integration/` validates the dedicated local URI, server version, fixture round-trip, and cleanup; it does not test migration behavior.
+- `test/unit/` covers config safety, package metadata and support-matrix wording; `test/types/` checks public exports at compile time; `test/package/` checks the built package entry point and CLI artifact.
+- `docker-compose.integration.yml` defines loopback-only, disposable MongoDB Server `8.0.40` and `9.0.9` services pinned by multi-architecture image digest. `test/integration/` checks the dedicated local URI and server version, executes migrations through API and CLI, verifies history and failure behavior, and cleans up unique databases/services. These tests cover standalone topology only.
 - `.github/workflows/` contains main-branch/PR CI, production dependency audit, Markdown documentation checks, PR title validation, and tag-triggered npm provenance publishing. PR validation is read-only and does not receive application secrets.
 - `CONTRIBUTING.md` documents local setup and current package and integration commands; `SECURITY.md` and `CODE_OF_CONDUCT.md` describe reporting limitations and community standards.
-- `docs/v1.0.0-support-matrix.md` records approved targets, proposed adapter boundaries, and planned integration verification.
-- `README.md` describes the project and its current development status.
+- `docs/v1.0.0-support-matrix.md` records approved targets, tested adapter behavior, and remaining topology/transaction/backup decisions.
+- `docs/getting-started.md` documents checkout setup, connection configuration, CLI/library usage, and adapter limits; `README.md` links to it.
 - `.agents/skills/` contains task-specific guidance. Some skills were copied from another adapter; verify their applicability before following repository-specific paths or commands.
 
 ## Development Commands
@@ -34,9 +35,10 @@ Run these from the repository root after `npm ci`:
 - `npm run test:integration` — start each pinned MongoDB service in a disposable Compose project, run the integration smoke test, and remove its containers and volumes. Requires Docker Compose.
 - `npm run test:integration:8.0` and `npm run test:integration:9.0` — run one Server target.
 - `npm run test:integration:service:8.0` / `npm run test:integration:service:9.0` — start a service manually; use `npm run test:integration:run -- 8.0` or `-- 9.0`, then `npm run test:integration:service:stop` to stop it.
+- `node ./dist/cli.js migrate --folder ./migrations` — run the built CLI after setting `MSR_MONGODB_URI` and `MSR_MONGODB_DATABASE_NAME`.
 - `npm run docs:check` — lint the README and checked-in Markdown docs.
 
-The integration configuration reads only `MSR_MONGODB_TEST_URI` and `MSR_MONGODB_EXPECTED_SERVER_VERSION`; the runner supplies a credential-free `127.0.0.1:27018` URI and never reads production-style `MONGODB_URI` or `.env` values. The config rejects non-loopback hosts, credentials, other ports, URI database paths, and query options before connecting. The smoke test uses a unique database and collection and drops the database in an `after` hook; the Compose runner removes the service even when the test fails. These checks establish the disposable test path, not MongoDB adapter behavior. `npm pack --dry-run` inspects package contents without publishing. Do not run `npm publish` or create a release tag without explicit authorization.
+The integration configuration reads only `MSR_MONGODB_TEST_URI` and `MSR_MONGODB_EXPECTED_SERVER_VERSION`; the runner supplies a credential-free `127.0.0.1:27018` URI and explicitly overrides `MSR_MONGODB_URI` to that loopback endpoint. Tests pass explicit test configuration and never fall back to production-style `MONGODB_URI` or `.env` values. The config rejects non-loopback hosts, credentials, other ports, URI database paths, and query options before connecting. Tests use unique databases and drop them in cleanup hooks; the Compose runner removes the service and volumes even when a test fails. These checks exercise the standalone adapter path only, not replica-set or sharded behavior. `npm pack --dry-run` inspects package contents without publishing. Do not run `npm publish` or create a release tag without explicit authorization.
 
 ## Change Expectations
 

@@ -4,11 +4,11 @@
 
 MSR MongoDB is the MongoDB adapter project for Migration Script Runner (MSR).
 
-## Development status
+## Current state
 
-The repository now contains an npm/TypeScript package foundation and a Docker-based integration smoke-test environment for MongoDB Server 8.0 and 9.0. The adapter runner and migration behavior are still being developed; the smoke test validates only the disposable server connection and cleanup. No package release has been published.
+The repository contains a first end-to-end MSR Core adapter path: a typed MongoDB config and connection handler, migration history collection, asynchronous `MongoRunner` factory, and CLI. The integration suite exercises successful API and CLI migrations, history persistence, failure behavior, redacted connection errors, and disposable database cleanup against standalone MongoDB services. It does not test replica sets, sharded clusters, transactions, backups, or concurrent runners. The npm package has not been published.
 
-The owner-approved v1.0.0 target databases are MongoDB Server 8.0 and 9.0, with Node.js 22/24 runtime targets. The package baseline remains MongoDB Node.js driver 7.10. CI also checks the lower compatibility endpoint 7.9.1 using a temporary install that does not change package metadata or the lockfile; this smoke check does not claim adapter behavior or a broader package support range. Run `npm run test:integration` for the isolated service smoke checks using the locked 7.10 baseline.
+The owner-approved v1.0.0 server targets are MongoDB Server 8.0 and 9.0, with Node.js 22/24 runtime targets and MongoDB Node.js driver 7.10 as the package baseline. CI checks driver 7.9.1 and 7.10 connectivity; the local integration suite uses the locked 7.10 driver and exercises adapter behavior against standalone MongoDB services. See [Getting Started](docs/getting-started.md) for configuration, CLI and library usage, and [the support matrix](docs/v1.0.0-support-matrix.md) for compatibility and scope limits.
 
 ## License
 

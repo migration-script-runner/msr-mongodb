@@ -13,6 +13,9 @@
   "homepage": "https://github.com/migration-script-runner/msr-mongodb#readme",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "msr-mongodb": "./dist/cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

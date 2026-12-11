@@ -8,6 +8,9 @@ const packageJson = JSON.parse(await readFile(new URL('../../package.json', impo
 test('built package resolves through its public self-reference', async () => {
   const entrypoint = await import('@migration-script-runner/mongodb');
   assert.equal(typeof entrypoint, 'object');
+  assert.equal(typeof entrypoint.MongoRunner.getInstance, 'function');
+  assert.equal(typeof entrypoint.MongoConfigLoader, 'function');
   await readFile(new URL(`../../${packageJson.exports['.'].require}`, import.meta.url), 'utf8');
   await readFile(new URL(`../../${packageJson.exports['.'].types}`, import.meta.url), 'utf8');
+  await readFile(new URL(`../../${packageJson.bin['msr-mongodb']}`, import.meta.url), 'utf8');
 });

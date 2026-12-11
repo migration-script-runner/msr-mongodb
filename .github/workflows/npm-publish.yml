@@ -1,0 +1,59 @@
+name: Publish to npm
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: Validate package and integration matrix
+    uses: ./.github/workflows/test.yml
+    permissions:
+      contents: read
+
+  security:
+    name: Audit production dependencies
+    uses: ./.github/workflows/security.yml
+    permissions:
+      contents: read
+
+  docs:
+    name: Check documentation
+    uses: ./.github/workflows/docs.yml
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish with npm provenance
+    needs: [tests, security, docs]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - name: Set up Node.js 22 and npm registry
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: '22.x'
+          registry-url: https://registry.npmjs.org
+      - name: Install package dependencies
+        run: npm ci --ignore-scripts
+      - name: Verify tag matches package version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          node -e "const expected = 'v' + require('./package.json').version; if (process.env.RELEASE_TAG !== expected) throw new Error('Release tag must match package version: expected ' + expected); console.log('Publishing ' + expected);"
+      - name: Build package contents
+        run: npm run build
+      - name: Inspect npm package contents
+        run: npm pack --dry-run
+      - name: Publish package with provenance
+        run: npm publish --provenance --access public

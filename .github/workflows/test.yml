@@ -1,0 +1,65 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package checks on Node.js ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22.x', '24.x']
+    steps:
+      - name: Check out the triggering commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install dependencies
+        run: npm ci
+      - name: Run build, lint, unit, type, and package checks
+        run: npm test
+
+  integration:
+    name: Driver ${{ matrix.mongodb-driver-version }} smoke on Node.js ${{ matrix.node-version }} / Server ${{ matrix.server-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: ['22.x', '24.x']
+        server-version: ['8.0', '9.0']
+        mongodb-driver-version: ['7.9.1', '7.10.0']
+    steps:
+      - name: Check out the triggering commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ matrix.node-version }}
+      - name: Install locked package dependencies
+        run: npm ci
+      - name: Install the lower compatibility endpoint without changing package metadata
+        if: matrix.mongodb-driver-version == '7.9.1'
+        run: npm install --no-save --package-lock=false --ignore-scripts mongodb@${{ matrix.mongodb-driver-version }}
+      - name: Verify the selected smoke-test driver
+        env:
+          EXPECTED_MONGODB_DRIVER_VERSION: ${{ matrix.mongodb-driver-version }}
+        run: node -e "const version = require('./node_modules/mongodb/package.json').version; if (version !== process.env.EXPECTED_MONGODB_DRIVER_VERSION) throw new Error('Expected MongoDB driver ' + process.env.EXPECTED_MONGODB_DRIVER_VERSION + ', got ' + version); console.log('MongoDB Node.js driver ' + version + ' (service smoke only)');"
+      - name: Run isolated MongoDB Server smoke test
+        run: npm run test:integration:${{ matrix.server-version }}

@@ -4,9 +4,9 @@ These instructions apply to this repository. Treat checked-in files as the sourc
 
 ## Project Purpose and Current State
 
-MSR MongoDB is the MongoDB adapter project for Migration Script Runner (MSR). The repository has an npm and TypeScript package foundation at version `1.0.0`, including a public `MongoRunnerOptions` type alias to MSR Core. It does not yet implement a MongoDB runner or execute migration behavior. Package and type tests are local-only; a separate Docker integration smoke test connects to an isolated MongoDB service and does not exercise adapter behavior. There are no CI workflows or user-facing adapter installation/usage guides yet.
+MSR MongoDB is the MongoDB adapter project for Migration Script Runner (MSR). The repository has an npm and TypeScript package foundation at version `1.0.0`, including a public `MongoRunnerOptions` type alias to MSR Core. It does not yet implement a MongoDB runner or execute migration behavior. GitHub Actions validates the package and runs Docker integration smoke tests against isolated MongoDB services; those smoke tests do not exercise adapter behavior. There are no user-facing adapter installation/usage guides yet.
 
-The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`. They are planned support targets, not adapter-tested server support. The package baseline is MongoDB Node.js driver `7.10`, with `7.6–7.10` as the compatibility-check range and Node.js `22/24` as runtime targets. Keep server versions, driver versions, and Node.js versions distinct in documentation and tests.
+The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`. They are planned support targets, not adapter-tested server support. The package baseline is MongoDB Node.js driver `7.10`; CI smoke-checks lower driver endpoint `7.9.1` separately because MongoDB release notes report security fixes in that version. Node.js runtime targets are `22/24`. Keep server versions, driver versions, and Node.js versions distinct in documentation and tests.
 
 ## Repository Map
 
@@ -15,6 +15,7 @@ The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`. They are p
 - `tsconfig.json` builds the source into `dist/`; `tsconfig.type-tests.json` checks public declarations without emitting files.
 - `test/unit/` covers package metadata and support-matrix wording; `test/types/` checks package exports at compile time; `test/package/` checks the built package entry point. These are not MongoDB server integration tests.
 - `docker-compose.integration.yml` defines loopback-only, disposable MongoDB Server `8.0.40` and `9.0.9` services pinned by multi-architecture image digest. `test/integration/` validates the dedicated local URI, server version, fixture round-trip, and cleanup; it does not test migration behavior.
+- `.github/workflows/` contains main-branch/PR CI, production dependency audit, Markdown documentation checks, PR title validation, and tag-triggered npm provenance publishing. PR validation is read-only and does not receive application secrets.
 - `CONTRIBUTING.md` documents local setup and current package and integration commands; `SECURITY.md` and `CODE_OF_CONDUCT.md` describe reporting limitations and community standards.
 - `docs/v1.0.0-support-matrix.md` records approved targets, proposed adapter boundaries, and planned integration verification.
 - `README.md` describes the project and its current development status.
@@ -43,7 +44,7 @@ The integration configuration reads only `MSR_MONGODB_TEST_URI` and `MSR_MONGODB
 - Add tests for behavior when the relevant test setup exists; update documentation when public behavior or usage changes.
 - Do not claim MongoDB behavior, server integration coverage, CI behavior, or release status without current evidence.
 - Check generated output before editing it. Build output under `dist/` is generated and ignored.
-- Keep Server `8.0/9.0`, Node.js `22/24`, and driver `7.6–7.10` as separate dimensions. The compatibility table is upstream evidence, not proof that this adapter was integration-tested.
+- Keep Server `8.0/9.0`, Node.js `22/24`, driver `7.10` package baseline, and `7.9.1` compatibility smoke endpoint as separate dimensions. The compatibility table is upstream evidence, not proof that this adapter was integration-tested.
 
 ## Documentation
 

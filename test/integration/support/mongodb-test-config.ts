@@ -1,18 +1,20 @@
-import process from 'node:process';
 import { URL } from 'node:url';
 
 const allowedServerVersions = new Set(['8.0', '9.0']);
 const allowedHosts = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
+export interface MongoIntegrationConfig {
+  uri: string;
+  expectedServerVersion: string;
+  databaseNamePrefix: string;
+}
+
 /**
  * Resolve and validate the dedicated integration-test connection settings.
  * Production-style environment variables are intentionally not read.
  *
- * @param {NodeJS.ProcessEnv} env Environment values supplied by the test runner.
- * @returns {{uri: string, expectedServerVersion: string, databaseNamePrefix: string}}
- * @throws {Error} If the URI is missing, remote, credentialed, or otherwise unsafe.
  */
-export function resolveMongoIntegrationConfig(env = process.env) {
+export function resolveMongoIntegrationConfig(env: NodeJS.ProcessEnv = process.env): MongoIntegrationConfig {
   const uri = env.MSR_MONGODB_TEST_URI;
   const expectedServerVersion = env.MSR_MONGODB_EXPECTED_SERVER_VERSION;
 
@@ -20,11 +22,11 @@ export function resolveMongoIntegrationConfig(env = process.env) {
     throw new Error('MSR_MONGODB_TEST_URI is required; no production URI fallback is allowed.');
   }
 
-  if (!allowedServerVersions.has(expectedServerVersion)) {
+  if (typeof expectedServerVersion !== 'string' || !allowedServerVersions.has(expectedServerVersion)) {
     throw new Error('MSR_MONGODB_EXPECTED_SERVER_VERSION must be 8.0 or 9.0.');
   }
 
-  let parsedUri;
+  let parsedUri: URL;
   try {
     parsedUri = new URL(uri);
   } catch {

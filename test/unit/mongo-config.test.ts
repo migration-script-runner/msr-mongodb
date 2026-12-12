@@ -1,5 +1,5 @@
-import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { assert } from 'chai';
+import { it as test } from 'mocha';
 import process from 'node:process';
 import {
   BackupMode,

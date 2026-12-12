@@ -1,17 +1,20 @@
-import assert from 'node:assert/strict';
-import test from 'node:test';
+import { assert } from 'chai';
+import { it as test } from 'mocha';
+import type { Collection, Db, Document, Filter } from 'mongodb';
 import { MigrationScriptService } from '../../dist/service/MigrationScriptService.js';
 
 test('MigrationScriptService persists optional migration metadata and removes by timestamp', async () => {
-  const operations = [];
-  const collection = {
-    insertOne: async (record) => operations.push({ operation: 'insert', value: record }),
-    deleteOne: async (filter) => operations.push({ operation: 'delete', value: filter })
-  };
-  const database = { collection: (name) => {
-    assert.equal(name, 'schema_versions');
-    return collection;
-  } };
+  const operations: Array<{ operation: 'insert' | 'delete'; value: Document | Filter<Document> }> = [];
+  const collection = Object.assign(Object.create(null), {
+    insertOne: async (record: Document) => { operations.push({ operation: 'insert', value: record }); },
+    deleteOne: async (filter: Filter<Document>) => { operations.push({ operation: 'delete', value: filter }); }
+  }) as Collection<Document>;
+  const database = Object.assign(Object.create(null), {
+    collection: (name: string) => {
+      assert.equal(name, 'schema_versions');
+      return collection;
+    }
+  }) as Db;
   const service = new MigrationScriptService(database, 'schema_versions');
 
   await service.save({

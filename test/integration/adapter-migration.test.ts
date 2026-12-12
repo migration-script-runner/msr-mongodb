@@ -1,22 +1,23 @@
-import assert from 'node:assert/strict';
+import { assert } from 'chai';
 import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
 import process from 'node:process';
-import { after, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
-import { MongoClient } from 'mongodb';
+import { after, it as test } from 'mocha';
+import { MongoClient, type Document } from 'mongodb';
 import { MongoConfig, MongoRunner } from '../../dist/index.js';
-import { resolveMongoIntegrationConfig } from './support/mongodb-test-config.mjs';
+import { resolveMongoIntegrationConfig } from './support/mongodb-test-config.ts';
 
 const { uri, expectedServerVersion, databaseNamePrefix } = resolveMongoIntegrationConfig();
-const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const repositoryRoot = resolve(__dirname, '../..');
 const runId = randomUUID().replaceAll('-', '');
 const databaseName = `${databaseNamePrefix}_adapter_${runId}`;
-const disposableDirectories = [];
+const disposableDirectories: string[] = [];
 const client = new MongoClient(uri, { directConnection: true, serverSelectionTimeoutMS: 8000 });
+type StringIdDocument = Document & { _id: string };
+type ProbeDocument = StringIdDocument & { version: string };
 
 after(async () => {
   try {
@@ -32,7 +33,7 @@ after(async () => {
   }
 });
 
-async function createMigrations(files) {
+async function createMigrations(files: Record<string, string>): Promise<string> {
   const directory = await mkdtemp(resolve(tmpdir(), 'msr-mongodb-migrations-'));
   disposableDirectories.push(directory);
   await mkdir(directory, { recursive: true });
@@ -42,7 +43,7 @@ async function createMigrations(files) {
   return directory;
 }
 
-function createConfig(folder, dbName = databaseName) {
+function createConfig(folder: string, dbName = databaseName): MongoConfig {
   const config = new MongoConfig();
   config.uri = uri;
   config.databaseName = dbName;
@@ -52,7 +53,7 @@ function createConfig(folder, dbName = databaseName) {
   return config;
 }
 
-function migrationModule(body) {
+function migrationModule(body: string): string {
   return `Object.defineProperty(exports, '__esModule', { value: true });\nexports.default = class Migration { async up(db) { ${body} } };\n`;
 }
 
@@ -79,11 +80,12 @@ test(`runs a migration through the public API on MongoDB Server ${expectedServer
     try {
       await verificationClient.connect();
       const database = verificationClient.db(databaseName);
-      assert.deepEqual(await database.collection('adapter_probe').findOne({ _id: 'api' }), {
+      const probes = database.collection<ProbeDocument>('adapter_probe');
+      assert.deepEqual(await probes.findOne({ _id: 'api' }), {
         _id: 'api',
         version: expectedServerVersion
       });
-      assert.deepEqual(await database.collection('adapter_probe').findOne({ _id: 'second' }), {
+      assert.deepEqual(await probes.findOne({ _id: 'second' }), {
         _id: 'second',
         version: expectedServerVersion
       });
@@ -100,13 +102,13 @@ test(`runs a migration through the public API on MongoDB Server ${expectedServer
         'inserted second probe'
       ]);
 
-      const firstRunDocuments = await database.collection('adapter_probe').find().sort({ _id: 1 }).toArray();
+      const firstRunDocuments = await probes.find().sort({ _id: 1 }).toArray();
       repeatRunner = await MongoRunner.getInstance({ config: createConfig(migrations) });
       const repeated = await repeatRunner.migrate();
       assert.equal(repeated.success, true);
       assert.deepEqual(repeated.executed, []);
 
-      const documentsAfterRepeat = await database.collection('adapter_probe').find().sort({ _id: 1 }).toArray();
+      const documentsAfterRepeat = await probes.find().sort({ _id: 1 }).toArray();
       const historyAfterRepeat = await database.collection(`schema_version_${runId}`)
         .find().sort({ timestamp: 1 }).toArray();
       assert.deepEqual(documentsAfterRepeat, firstRunDocuments);
@@ -150,7 +152,7 @@ test(`runs the packaged CLI against the isolated MongoDB Server ${expectedServer
   const verificationClient = new MongoClient(uri, { directConnection: true });
   try {
     await verificationClient.connect();
-    assert.deepEqual(await verificationClient.db(cliDatabase).collection('cli_probe').findOne({ _id: 'cli' }), {
+    assert.deepEqual(await verificationClient.db(cliDatabase).collection<StringIdDocument>('cli_probe').findOne({ _id: 'cli' }), {
       _id: 'cli'
     });
     assert.equal(await verificationClient.db(cliDatabase).collection(`schema_version_${runId}`).countDocuments(), 1);
@@ -180,7 +182,7 @@ test('records no history after a failed migration and leaves partial non-transac
   try {
     await verificationClient.connect();
     const database = verificationClient.db(failingDatabaseName);
-    assert.deepEqual(await database.collection('partial_effect').findOne({ _id: 'written' }), { _id: 'written' });
+    assert.deepEqual(await database.collection<StringIdDocument>('partial_effect').findOne({ _id: 'written' }), { _id: 'written' });
     assert.equal(await database.collection(`schema_version_${runId}`).countDocuments(), 0);
   } finally {
     await verificationClient.db(failingDatabaseName).dropDatabase();
@@ -191,14 +193,15 @@ test('records no history after a failed migration and leaves partial non-transac
 test('reports connection failure without exposing credentials from its URI', async () => {
   const config = createConfig(resolve(repositoryRoot, 'test/integration/fixtures/empty-migrations'));
   config.uri = 'mongodb://test-user:test-password@127.0.0.1:1/?directConnection=true&serverSelectionTimeoutMS=300';
-  await assert.rejects(
-    MongoRunner.getInstance({ config }),
-    (error) => {
-      assert.match(error.message, /Could not connect to MongoDB/);
-      assert.equal(error.message.includes('test-password'), false);
-      return true;
-    }
+  const connectionError = await MongoRunner.getInstance({ config }).then(
+    () => undefined,
+    (error: unknown) => error
   );
+  assert.instanceOf(connectionError, Error);
+  if (connectionError instanceof Error) {
+    assert.match(connectionError.message, /Could not connect to MongoDB/);
+    assert.equal(connectionError.message.includes('test-password'), false);
+  }
 });
 
 test('test configuration rejects a non-loopback URI even if a production URI is present', () => {

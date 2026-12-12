@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    # Run checks for stacked task PRs as well as PRs targeting main.
   workflow_call:
 
 permissions:
@@ -30,7 +30,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
       - name: Install dependencies
         run: npm ci
-      - name: Run package tests and report coverage without a strict threshold
+      - name: Run test suites and report LCOV without a strict threshold
         run: npm run test:coverage
 
   integration:

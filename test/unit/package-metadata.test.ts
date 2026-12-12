@@ -1,9 +1,21 @@
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { URL } from 'node:url';
-import test from 'node:test';
+import { assert } from 'chai';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { it as test } from 'mocha';
 
-const packageJson = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+interface PackageMetadata {
+  name: string;
+  version: string;
+  repository: { url: string };
+  license: string;
+  type: string;
+  files: string[];
+  publishConfig: { access: string; provenance: boolean };
+  engines: { node: string };
+  dependencies: Record<string, string>;
+}
+
+const packageJson = JSON.parse(readFileSync(resolve(__dirname, '../../package.json'), 'utf8')) as PackageMetadata;
 
 test('package metadata identifies the MongoDB adapter and supported Node majors', () => {
   assert.equal(packageJson.name, '@migration-script-runner/mongodb');

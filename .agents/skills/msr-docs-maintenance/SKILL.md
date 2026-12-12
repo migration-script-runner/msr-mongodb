@@ -1,37 +1,38 @@
 ---
 name: msr-docs-maintenance
-description: Use when changing MSR Firebase user or contributor documentation and coordinating updates across the README, docs site, migration guide, changelog, or release notes.
+description: Use when changing MSR MongoDB user or contributor documentation and coordinating updates across README.md and the checked-in docs.
 ---
 
-# MSR Firebase documentation maintenance
+# MSR MongoDB documentation maintenance
 
-Use this skill to locate the right documentation, keep it aligned with the repository, and verify the published docs build. Follow [AGENTS.md](../../../AGENTS.md) and make only the documentation changes relevant to the request.
+Use this skill to locate the right documentation, keep it aligned with the adapter, and verify checked-in Markdown. Follow [AGENTS.md](../../../AGENTS.md) and make only the documentation changes relevant to the request.
 
 ## Documentation map
 
-- `README.md` is the repository landing page: product summary, feature highlights, quick start, and current release highlights.
-- `docs/` contains the Jekyll site. Start at `docs/index.md` for Home, `docs/features.md` for the feature overview, `docs/getting-started.md` for initial setup, and the relevant `docs/cli-usage/`, `docs/library-usage/`, `docs/api/`, or `docs/writing-migrations/` guide for details.
-- `docs/version-migration/index.md` is the policy and navigation for upgrade guides. Update it when adding, removing, or renaming a guide; keep front matter and generated links consistent.
-- `CHANGELOG.md` is the root release history and follows Keep a Changelog. Verify entries against merged issues, code, and package metadata; do not describe a draft as published or invent dates.
-- `docs/README.md` describes the documentation source tree and contributor workflow. Change it only when that structure or workflow changes.
-- `.github/workflows/` defines repository automation. For workflow behavior that affects contributors, keep `docs/cli-usage/ci-cd.md` accurate. Avoid promoting internal maintenance details as product features unless the request calls for them.
+- `README.md` is the repository landing page. Keep its package status, MongoDB Server/driver/Node matrix, and links aligned with current code and release status.
+- `docs/getting-started.md` covers installation, connection configuration, CLI and library usage, and current adapter limits.
+- `docs/v1.0.0-support-matrix.md` records owner-approved targets, tested behavior, and unresolved topology/transaction/backup decisions.
+- `CONTRIBUTING.md` documents development setup, scripts, the isolated MongoDB services, and local coverage gate.
+- `SECURITY.md` describes the current reporting limitation. Do not direct vulnerability details to a public issue.
+- `CHANGELOG.md` and additional user guides are not present in the current checkout. MongoDB issue [#10](https://github.com/migration-script-runner/msr-mongodb/issues/10) owns the v1.0.0 user-documentation and changelog work. Do not claim those files or a docs site exist until they are added and verified.
 
-## Choose the affected pages
+## Choose affected pages
 
-First identify the user or maintainer action changed, then follow it to the page that explains that action. Examples:
+First identify the user or maintainer action changed, then update the pages that explain that action. For example:
 
-- Credential or connection changes: check Getting Started, CLI configuration, library configuration, and connection examples as applicable.
-- CLI behavior: check the CLI reference and the guide that explains the workflow; avoid duplicating shared option definitions.
-- Public API or migration behavior: check API/JSDoc examples and the version migration guide when users must change code or configuration.
-- CI workflow changes: update the CI/CD guide; update README highlights only when the change is useful to readers landing on the repository.
-- Release preparation: reconcile README highlights, `CHANGELOG.md`, and the migration guide with the verified release scope. Update navigation only if a page or route changes.
+- Configuration or connection changes: check Getting Started, CLI/library examples, and the support matrix.
+- CLI or public API changes: update examples against current package exports and commands.
+- Runtime, driver, or server support changes: keep README and support matrix dimensions distinct and evidence-backed.
+- Workflow changes: update CONTRIBUTING when contributor commands or checks change; avoid presenting internal automation as a product feature.
+- Release work: coordinate with issue #10 and the release/changelog skill. Do not invent history or upgrade guides.
 
 Do not edit every page in the map by default. Preserve accurate content and update only pages whose instructions or links are affected.
 
-## Verify content and navigation
+## Verify content and links
 
-- Check implementation, public types, package scripts, workflow triggers, merged PRs, and issue scope before making claims.
-- Keep examples executable in principle: initialize required variables, use current exports and option names, and match the documented configuration precedence.
-- Use existing Jekyll link conventions and verify relative paths, front matter, page titles, and navigation after moving or adding pages.
-- For release and migration text, use [CHANGELOG and migration guides](../msr-release-changelog/SKILL.md). For a GitHub draft release, use [GitHub Release notes](../msr-github-release-notes/SKILL.md); changing a draft does not authorize publishing it or creating a tag.
-- Run `npm run docs:build` and `git diff --check` for documentation changes. Run code tests only when implementation or test behavior is also changed or the user asks for them.
+- Check implementation, public types, package scripts, workflow triggers, issue scope, and merged state before making claims.
+- Keep examples aligned with actual exports, option names, and configuration precedence. Never claim replica-set, sharded, transaction, backup, or locking support unless verified and approved.
+- `npm run docs:check` runs Markdown lint for `README.md`, `AGENTS.md`, contributor/security/community policy files, and `docs/**/*.md`. It does not build a docs site or validate links.
+- Run `npx markdownlint-cli2 <changed-markdown-file>` for changed Markdown outside those configured paths. Verify changed local and external links directly; report any that could not be checked.
+- No `docs:build` script or generated site is configured in the current package. Do not run or document one unless the repository adds it.
+- Run `git diff --check`. Run code tests only when implementation or test behavior also changes or the user asks for them.

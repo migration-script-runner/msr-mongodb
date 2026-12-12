@@ -2,8 +2,6 @@ import {promises as fs} from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-export const DEFAULT_SONAR_PROJECT_KEY = 'migration-script-runner_msr-firebase';
-export const DEFAULT_SONAR_ORGANIZATION = 'vlavrynovych';
 export const DEFAULT_PAGE_SIZE = 50;
 
 /**
@@ -120,8 +118,8 @@ export async function fetchSonarReport({projectKey, organization, pullRequestNum
 export function parseArguments(args, environment = process.env) {
     const options = {
         pullRequestNumber: undefined,
-        projectKey: environment.SONAR_PROJECT_KEY ?? DEFAULT_SONAR_PROJECT_KEY,
-        organization: environment.SONAR_ORGANIZATION ?? DEFAULT_SONAR_ORGANIZATION,
+        projectKey: environment.SONAR_PROJECT_KEY,
+        organization: environment.SONAR_ORGANIZATION,
         pageSize: DEFAULT_PAGE_SIZE,
         format: 'markdown',
         outputPath: undefined
@@ -156,7 +154,7 @@ export function parseArguments(args, environment = process.env) {
         throw new RangeError('Provide a positive pull request number with --pr');
     }
     if (typeof options.projectKey !== 'string' || !options.projectKey.trim()) {
-        throw new TypeError('Provide the Firebase SonarCloud project key with --project or SONAR_PROJECT_KEY');
+        throw new TypeError('Provide a configured SonarCloud project key with --project or SONAR_PROJECT_KEY');
     }
     if (typeof options.organization !== 'string' || !options.organization.trim()) {
         throw new TypeError('Provide the SonarCloud organization key with --organization or SONAR_ORGANIZATION');

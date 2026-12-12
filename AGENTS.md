@@ -21,7 +21,7 @@ The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`. The adapte
 - `CONTRIBUTING.md` documents local setup and current package and integration commands; `SECURITY.md` and `CODE_OF_CONDUCT.md` describe reporting limitations and community standards.
 - `docs/v1.0.0-support-matrix.md` records approved targets, tested adapter behavior, and remaining topology/transaction/backup decisions.
 - `docs/getting-started.md` documents checkout setup, connection configuration, CLI/library usage, and adapter limits; `README.md` links to it.
-- `.agents/skills/` contains task-specific guidance. Some skills were copied from another adapter; verify their applicability before following repository-specific paths or commands.
+- `.agents/skills/` contains MongoDB-specific commit, documentation, GitHub PR/release, changelog, and conditional SonarCloud guidance. The SonarCloud helper requires a project key and organization verified for this repository; its presence does not mean the service is configured.
 
 ## Development Commands
 

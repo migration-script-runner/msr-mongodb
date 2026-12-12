@@ -10,6 +10,7 @@ const HELP = `Usage: node .agents/skills/msr-github-pr/scripts/manage-pr.mjs --i
 Creates or updates the open pull request for the current task branch, copies issue metadata,
 and links the issue through GitHub's Development relationship. The branch must be pushed first.
 `;
+const EXPECTED_REPOSITORY = 'migration-script-runner/msr-mongodb';
 
 export function parseArgs(args) {
     const options = {};
@@ -62,6 +63,47 @@ export function pullRequestLabels(issueLabels) {
     return [...issueLabels];
 }
 
+export function repositoryFromManifest(manifest) {
+    const repositoryUrl = typeof manifest.repository === 'string'
+        ? manifest.repository
+        : manifest.repository?.url;
+    if (typeof repositoryUrl !== 'string' || !repositoryUrl.trim()) {
+        throw new TypeError('package.json must declare the repository URL');
+    }
+
+    const normalizedUrl = repositoryUrl.replace(/^git\+/, '');
+    let parsedUrl;
+    try {
+        parsedUrl = new URL(normalizedUrl);
+    } catch {
+        throw new TypeError('package.json repository URL must be a valid URL');
+    }
+
+    const pathSegments = parsedUrl.pathname.replace(/\.git$/, '').split('/').filter(Boolean);
+    if (parsedUrl.hostname !== 'github.com' || pathSegments.length !== 2) {
+        throw new TypeError('package.json repository URL must identify a GitHub owner and repository');
+    }
+    return pathSegments.join('/');
+}
+
+export function assertProjectRoot(currentDirectory, repositoryRoot) {
+    if (path.resolve(currentDirectory) !== path.resolve(repositoryRoot)) {
+        throw new Error('Run this helper from the root of the current repository');
+    }
+}
+
+export function assertRepositoryIdentity(actualRepository, expectedRepository) {
+    if (actualRepository !== expectedRepository) {
+        throw new Error(`Expected ${expectedRepository}, received ${actualRepository}`);
+    }
+}
+
+export function assertMongoRepositoryManifest(manifest) {
+    const repository = repositoryFromManifest(manifest);
+    assertRepositoryIdentity(repository, EXPECTED_REPOSITORY);
+    return repository;
+}
+
 export function validatePullRequestInput(issueNumber, title, body) {
     if (!title.startsWith(`#${issueNumber}: `)) {
         throw new Error(`PR title must start with "#${issueNumber}: "`);
@@ -107,13 +149,6 @@ function assertPushedCleanBranch(branch) {
     }
     if (localSha !== remoteSha) {
         throw new Error(`Local HEAD is not the tip of origin/${branch}; push or update the checkout first`);
-    }
-}
-
-function assertProjectRoot() {
-    const root = runGit(['rev-parse', '--show-toplevel']);
-    if (path.resolve(root) !== path.resolve(process.cwd())) {
-        throw new Error('Run this helper from the MSR Firebase project directory');
     }
 }
 
@@ -194,11 +229,11 @@ function main(args) {
         return;
     }
 
-    assertProjectRoot();
+    assertProjectRoot(process.cwd(), runGit(['rev-parse', '--show-toplevel']));
+    const packageManifest = parseJson(readFileSync('package.json', 'utf8'), 'package manifest');
+    const manifestRepository = assertMongoRepositoryManifest(packageManifest);
     const repository = parseJson(runGh(['repo', 'view', '--json', 'nameWithOwner']), 'repository metadata').nameWithOwner;
-    if (repository !== 'migration-script-runner/msr-firebase') {
-        throw new Error('Expected migration-script-runner/msr-firebase, received ' + repository);
-    }
+    assertRepositoryIdentity(repository, manifestRepository);
     const body = readFileSync(input.bodyFile, 'utf8');
     validatePullRequestInput(input.issueNumber, input.title, body);
     const issue = parseJson(runGh(['issue', 'view', String(input.issueNumber), '--json', 'milestone,assignees,labels']), 'issue metadata');
@@ -235,6 +270,7 @@ function main(args) {
         synchronizePullRequest(pullRequestNumber, input, base, milestoneTitle, assignees, labels);
     } else {
         const createArgs = ['pr', 'create', '--head', head, '--base', base, '--title', input.title, '--body-file', input.bodyFile];
+        createArgs.push('--draft');
         if (milestoneTitle) {
             createArgs.push('--milestone', milestoneTitle);
         }

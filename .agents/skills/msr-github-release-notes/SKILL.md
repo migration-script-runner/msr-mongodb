@@ -1,26 +1,24 @@
 ---
 name: msr-github-release-notes
-description: Use when drafting or revising MSR Firebase GitHub Release titles and notes from verified release scope.
+description: Use when drafting or revising MSR MongoDB GitHub Release titles and notes from verified release scope.
 ---
 
-# MSR Firebase GitHub release notes
+# MSR MongoDB GitHub release notes
 
-Use this skill for user-facing GitHub Release text. Follow [AGENTS.md](../../../AGENTS.md) and the repository's release conventions.
+Use this skill only when asked to prepare user-facing release text. Follow [AGENTS.md](../../../AGENTS.md) and the current MongoDB release scope.
 
 ## Establish release scope
 
-- Review the milestone, its issues and merged PRs, the previous published tag, `package.json`, and the release state.
-- Include only merged and verified work. Link each user-visible change to its relevant GitHub issue.
-- Verify behavior and upgrade steps against code, tests, and documentation. Do not invent dates, compatibility claims, metrics, or included work.
-- Keep the CHANGELOG and migration-guide edits in [#82](https://github.com/migration-script-runner/msr-firebase/issues/82); follow [the changelog skill](../msr-release-changelog/SKILL.md) for those files.
+- Review the milestone, its issues and merged PRs, the previous published tag, `package.json`, and actual release state.
+- Include only merged and verified work. Link user-visible changes to MongoDB issues and confirm them against source, tests, and documentation.
+- Keep changelog and user-documentation work coordinated with [issue #10](https://github.com/migration-script-runner/msr-mongodb/issues/10) and [the MongoDB changelog skill](../msr-release-changelog/SKILL.md).
+- The package is not published in the current repository state. Verify again before including installation commands or describing a release as available.
 
 ## Write the notes
 
-- Use a descriptive version title and a short overview that says what users gain.
-- Group features, fixes, and breaking changes by user-visible area. Explain practical impact; include examples only when verified and useful.
-- Link issue references near the related change rather than collecting them in a detached list.
-- Keep internal automation and repository maintenance secondary to user-facing changes.
-- Do not add `Contributors` or `Related Releases` sections.
-- Include installation instructions only after confirming the package is published. A draft release is not a published package.
+- Use a descriptive version title and a short overview of user-visible benefits.
+- Group features, fixes, and breaking changes by adapter capability. Explain practical impact without implying unsupported MongoDB topologies or behavior.
+- Link each change to its issue near the relevant text; do not add contributor or related-release sections unless asked.
+- Include MongoDB Server, Node.js, and driver compatibility details only when confirmed by current release evidence.
 
-Preparing notes does not authorize creating tags, publishing a package, or publishing a GitHub release. Do those only when explicitly requested.
+Preparing notes does not authorize creating a tag, publishing a package, or publishing a GitHub Release. Do those only when explicitly requested.

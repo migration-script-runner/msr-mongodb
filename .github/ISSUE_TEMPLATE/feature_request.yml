@@ -1,0 +1,40 @@
+name: Feature request
+description: Propose a MongoDB adapter capability or improvement
+title: "Feature: "
+body:
+  - type: textarea
+    id: use_case
+    attributes:
+      label: MongoDB use case
+      description: Explain the database deployment and migration problem this would solve.
+    validations:
+      required: true
+  - type: textarea
+    id: current_behavior
+    attributes:
+      label: Current behavior or limitation
+      description: Link relevant documentation or describe what is unavailable today.
+    validations:
+      required: true
+  - type: textarea
+    id: intended_behavior
+    attributes:
+      label: Intended migration behavior
+      description: Describe the expected result and any relevant ordering, retry, or failure semantics.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed_api
+    attributes:
+      label: Example API, CLI, or configuration
+      description: If useful, show how you expect a MongoDB user to configure or invoke this behavior.
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Are you willing to contribute this feature?
+      options:
+        - "Yes"
+        - "Maybe, with guidance"
+        - "No"
+    validations:
+      required: true

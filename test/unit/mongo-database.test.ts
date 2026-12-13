@@ -1,7 +1,8 @@
 import { assert } from 'chai';
-import { MongoClient, type Db, type Document } from 'mongodb';
+import { MongoClient, type ClientSession, type Db, type Document } from 'mongodb';
 import { it as test } from 'mocha';
 import { MongoDatabase } from '../../dist/service/MongoDatabase.js';
+import type { MongoTransactionProvider } from '../../dist/service/MongoTransactionProvider.js';
 
 function createClient(close: () => Promise<void>): MongoClient {
   const client = Object.create(MongoClient.prototype) as MongoClient;
@@ -34,4 +35,33 @@ test('MongoDatabase.close closes its owned client only once', async () => {
   await database.close();
   await database.close();
   assert.equal(closeCalls, 1);
+});
+
+test('MongoDatabase.runTransaction delegates the callback to the adapter provider', async () => {
+  const session = {} as ClientSession;
+  const provider = {
+    runTransaction: async <T>(callback: (active: ClientSession) => Promise<T>) => callback(session)
+  } as unknown as MongoTransactionProvider;
+  const database = new MongoDatabase(
+    createClient(async () => undefined),
+    createDatabase(async () => ({ ok: 1 } as Document)),
+    provider
+  );
+
+  const result = await database.runTransaction(async (active) => {
+    assert.equal(active, session);
+    return 'transaction result';
+  });
+  assert.equal(result, 'transaction result');
+});
+
+test('MongoDatabase.runTransaction explains when transaction support is not configured', async () => {
+  const database = new MongoDatabase(
+    createClient(async () => undefined),
+    createDatabase(async () => ({ ok: 1 } as Document))
+  );
+  await database.runTransaction(async () => 'unused').then(
+    () => assert.fail('Expected an unconfigured transaction to fail.'),
+    (error: unknown) => assert.match(String(error), /require transaction\.mode PER_MIGRATION and a replica set/)
+  );
 });

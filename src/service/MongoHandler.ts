@@ -1,10 +1,14 @@
 import type { IDatabaseMigrationHandler } from '@migration-script-runner/core';
+import { TransactionMode } from '@migration-script-runner/core';
 import { MongoClient } from 'mongodb';
 import { createRequire } from 'node:module';
 import type { IMongoDB } from '../interface/IMongoDB';
 import type { MongoConfig } from '../model/MongoConfig';
 import { assertSupportedMongoConfig } from '../model/MongoConfig';
 import { MongoDatabase } from './MongoDatabase';
+import { MongoSessionDatabase } from './MongoSessionDatabase';
+import { MongoTransactionContext } from './MongoTransactionContext';
+import { MongoTransactionProvider } from './MongoTransactionProvider';
 import { SchemaVersionService } from './SchemaVersionService';
 
 const packageRequire = createRequire(__filename);
@@ -13,8 +17,8 @@ const { version } = packageRequire('../../package.json') as { version: string };
 /**
  * Composes the MongoDB connection and schema-history service for MSR Core.
  *
- * The handler intentionally has no backup, transaction, or locking provider in
- * this initial adapter implementation.
+ * Per-migration transactions are available on replica sets. The session-aware
+ * database facade is shared by migration scripts and Core history writes.
  *
  * @implements {IDatabaseMigrationHandler<IMongoDB>}
  */
@@ -25,12 +29,17 @@ export class MongoHandler implements IDatabaseMigrationHandler<IMongoDB> {
   /** Core history persistence for the configured collection. */
   readonly schemaVersion: SchemaVersionService;
 
+  /** Core transaction lifecycle for optional per-migration MongoDB transactions. */
+  readonly transactionProvider?: MongoTransactionProvider;
+
   private constructor(
     public readonly cfg: MongoConfig,
-    private readonly databaseConnection: MongoDatabase
+    private readonly databaseConnection: MongoDatabase,
+    transactionProvider?: MongoTransactionProvider
   ) {
     this.db = databaseConnection;
     this.schemaVersion = new SchemaVersionService(databaseConnection.database, cfg.tableName);
+    this.transactionProvider = transactionProvider;
   }
 
   /**
@@ -49,11 +58,32 @@ export class MongoHandler implements IDatabaseMigrationHandler<IMongoDB> {
       client = new MongoClient(config.uri);
       await client.connect();
       const database = client.db(config.databaseName);
-      const connection = new MongoDatabase(client, database);
-      return new MongoHandler(config, connection);
-    } catch {
+      let transactionContext: MongoTransactionContext | undefined;
+      let transactionProvider: MongoTransactionProvider | undefined;
+      if (config.transaction.mode === TransactionMode.PER_MIGRATION) {
+        const hello = await client.db('admin').command({ hello: 1 });
+        if (hello.msg === 'isdbgrid' || typeof hello.setName !== 'string') {
+          throw new Error(
+            'MongoDB PER_MIGRATION transactions require a replica set. Use a replica-set connection string or set transaction.mode to NONE.'
+          );
+        }
+        transactionContext = new MongoTransactionContext();
+        transactionProvider = new MongoTransactionProvider(client, transactionContext);
+      }
+      const exposedDatabase = transactionContext
+        ? MongoSessionDatabase.wrap(database, transactionContext)
+        : database;
+      const connection = new MongoDatabase(client, exposedDatabase, transactionProvider);
+      return new MongoHandler(config, connection, transactionProvider);
+    } catch (error) {
       await client?.close().catch(() => undefined);
-      throw new Error('Could not connect to MongoDB. Check the URI, database name, network access, and credentials.');
+      if (error instanceof Error && error.message.startsWith('MongoDB PER_MIGRATION transactions require a replica set.')) {
+        throw error;
+      }
+      if (error instanceof Error) {
+        error.message = 'MongoDB connection attempt failed.';
+      }
+      throw new Error('Could not connect to MongoDB. Check the URI, database name, network access, and credentials.', { cause: error });
     }
   }
 

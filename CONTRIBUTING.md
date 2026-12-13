@@ -21,7 +21,7 @@ npm run docs:check
 
 ## MongoDB integration smoke tests
 
-The integration environment uses Docker Compose and Docker Official MongoDB images pinned to Server `8.0.40` and `9.0.9`, matching the owner-approved Server `8.0` and `9.0` target lines. The images bind to `127.0.0.1:27018`, use no credentials or persistent volume, and are removed after an automated test run.
+The integration environment uses Docker Compose and Docker Official MongoDB images pinned to Server `8.0.40` and `9.0.9`, matching the owner-approved Server `8.0` and `9.0` target lines. It provides standalone and single-node replica-set profiles. Services bind to `127.0.0.1:27018`, use no credentials or persistent volume, and are removed after an automated test run.
 
 Run both disposable service checks, or one target line:
 
@@ -29,9 +29,11 @@ Run both disposable service checks, or one target line:
 npm run test:integration
 npm run test:integration:8.0
 npm run test:integration:9.0
+npm run test:integration:replica-set:8.0
+npm run test:integration:replica-set:9.0
 ```
 
-The runner starts the selected Compose service, waits for its health check, runs TypeScript Mocha/Chai integration tests with unique databases and collections, prints service logs on failure, then drops test data and removes the container. The suite verifies the server major/minor version, fixture round-trip, public API and CLI migrations, schema history, repeat-run idempotency, failure semantics, and cleanup. The same npm commands can be used by CI; workflow configuration is tracked separately.
+The runner starts the selected Compose service, waits for its health check, runs TypeScript Mocha/Chai integration tests with unique databases and collections, prints service logs on failure, then drops test data and removes the container. Standalone runs verify API/CLI migrations and partial-failure behavior; replica-set runs additionally verify transaction commit, abort, history atomicity, and standalone fast-fail. Tests use a single-node replica set and do not verify multi-member failover. The same npm commands can be used by CI; workflow configuration is tracked separately.
 
 For manual diagnosis, start one service, run the smoke test against it, inspect its logs if needed, and stop it:
 
@@ -44,7 +46,7 @@ npm run test:integration:service:stop
 
 Use the corresponding `9.0` service and version argument to inspect that server line. Stop a manually started service before switching versions.
 
-The runner supplies only `MSR_MONGODB_TEST_URI=mongodb://127.0.0.1:27018` and the selected expected Server version. The harness does not read `MONGODB_URI`, `.env` files, or production credentials, and refuses non-loopback targets, credentials, a different port, URI database paths, or URI options before connecting. Do not add production access or credentials to these tests.
+The runner supplies only `MSR_MONGODB_TEST_URI=mongodb://127.0.0.1:27018` (or the explicitly permitted `directConnection=true` option for a replica-set test) and the selected expected Server version/topology. The harness does not read `MONGODB_URI`, `.env` files, or production credentials, and refuses non-loopback targets, credentials, a different port, URI database paths, or unapproved URI options before connecting. Do not add production access or credentials to these tests.
 
 The [Docker Official MongoDB image](https://hub.docker.com/_/mongo) and [MongoDB Docker installation guide](https://www.mongodb.com/docs/manual/tutorial/install-mongodb-community-with-docker/) describe the service image used here.
 
@@ -56,7 +58,7 @@ Coverage uses `nyc` 18 and source maps the compiled runtime files back to TypeSc
 
 ## GitHub Actions
 
-The workflows run package checks on Node.js 22 and 24, and isolated Server `8.0`/`9.0` smoke tests across both runtimes and driver endpoints `7.9.1`/`7.10.0`. The production dependency audit reads the lockfile with `npm audit --omit=dev`; the documentation workflow runs the existing `npm run docs:check` script. This repository has no generated documentation site or configured internal-link checker, so CI does not build a site or claim link validation. Pull request jobs use the PR head commit with read-only repository permissions, do not use `pull_request_target`, and do not receive application secrets. The title check validates event fields inline without checkout or token permissions; Dependabot titles are exempt.
+The workflows run full package checks on Node.js 22 and 24, including the MongoDB 8.0/9.0 standalone and single-node replica-set adapter suites with the locked driver 7.10 baseline. Separate isolated connection smoke tests cover driver endpoints `7.9.1`/`7.10.0` across both runtimes and server lines. The production dependency audit reads the lockfile with `npm audit --omit=dev`; the documentation workflow runs the existing `npm run docs:check` script. This repository has no generated documentation site or configured internal-link checker, so CI does not build a site or claim link validation. Pull request jobs use the PR head commit with read-only repository permissions, do not use `pull_request_target`, and do not receive application secrets. The title check validates event fields inline without checkout or token permissions; Dependabot titles are exempt.
 
 The package manifest and lockfile keep MongoDB driver `7.10.0` as the baseline. CI installs driver `7.9.1` with `--no-save --package-lock=false` only for the isolated connection smoke check; it does not alter the manifest, lockfile, or package support claim. The owner raised the planned 7.6 CI endpoint to 7.9.1 after reviewing MongoDB driver security advisories; see the [support matrix](docs/v1.0.0-support-matrix.md). The tag-only publisher uses Node.js 24 and checks for npm `11.5.1` or later, which supports npm Trusted Publishing. Configure that publisher in npm before using a release tag; it uses OIDC rather than a long-lived npm token.
 

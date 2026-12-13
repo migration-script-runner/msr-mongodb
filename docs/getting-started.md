@@ -5,10 +5,20 @@ MSR MongoDB is the MongoDB adapter for Migration Script Runner Core. The package
 ## Requirements
 
 - Node.js `22` or `24`
-- MongoDB Server `8.0` or `9.0` (the adapter integration suite currently tests standalone services)
+- MongoDB Server `8.0` or `9.0`, deployed as standalone or replica set
 - One migration runner at a time for each target database
 
-Transactions, automatic backups/rollback, distributed locking, replica-set behavior and sharded-cluster behavior are outside the implemented and tested path. MongoDB writes are not rolled back when a migration fails: inspect and repair partial changes before trying that migration again. Arrange backups outside MSR before applying migrations.
+Set `config.transaction.mode = TransactionMode.PER_MIGRATION` to run each migration and its history write in one transaction on a replica set. MongoDB controls transaction isolation; keep Core's SQL isolation setting undefined. The adapter rejects a configured isolation level and rejects transaction mode on standalone deployments with an actionable error. Leave transactions at `NONE` for standalone servers; failed non-transactional migrations can leave partial writes without a history record, so inspect and repair those effects before rerunning. Transactions use the adapter-managed session: migration scripts must use the provided `db.database` handle and supported MongoDB operations. The adapter rejects unsupported operations and raw client access while a transaction is active. Await transaction operations sequentially; MongoDB does not define parallel operations on one transaction session. Do not run concurrent migration runners against the same database. Arrange backups outside MSR before applying migrations.
+
+For library configuration, import `TransactionMode` from Core and opt in explicitly:
+
+```ts
+import { TransactionMode } from '@migration-script-runner/core';
+
+config.transaction.mode = TransactionMode.PER_MIGRATION;
+```
+
+Sharded clusters, automatic backup/restore, and distributed locking are not supported. Replica-set integration coverage is run against single-node test replica sets on MongoDB Server `8.0` and `9.0`; this does not validate multi-member failover behavior.
 
 The MongoDB CLI exposes migration commands only. Core's backup and locking commands and their related flags are omitted because this adapter does not implement those capabilities.
 
@@ -88,6 +98,8 @@ The integration commands start pinned, disposable MongoDB services on loopback, 
 npm test
 npm run test:integration:8.0
 npm run test:integration:9.0
+npm run test:integration:replica-set:8.0
+npm run test:integration:replica-set:9.0
 npm run test:integration
 ```
 

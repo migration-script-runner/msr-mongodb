@@ -8,9 +8,9 @@ MSR MongoDB is the MongoDB adapter project for Migration Script Runner (MSR).
 
 ## Current state
 
-The repository contains a first end-to-end MSR Core adapter path: a typed MongoDB config and connection handler, migration history collection, asynchronous `MongoRunner` factory, and CLI. The integration suite exercises successful API and CLI migrations, history persistence, failure behavior, redacted connection errors, and disposable database cleanup against standalone MongoDB services. It does not test replica sets, sharded clusters, transactions, backups, or concurrent runners. The npm package has not been published.
+The repository contains an MSR Core adapter for MongoDB with typed configuration, migration history, an asynchronous `MongoRunner` factory, and CLI. Optional `PER_MIGRATION` transactions are supported on replica sets: migration writes and the matching history record use one adapter-managed session and commit or abort together. Standalone deployments remain non-transactional; sharded clusters, automatic backup/restore, distributed locking, and concurrent runners are unsupported. The npm package has not been published.
 
-The owner-approved v1.0.0 server targets are MongoDB Server 8.0 and 9.0, with Node.js 22/24 runtime targets and MongoDB Node.js driver 7.10 as the package baseline. CI checks driver 7.9.1 and 7.10 connectivity; the local integration suite uses the locked 7.10 driver and exercises adapter behavior against standalone MongoDB services. See [Getting Started](docs/getting-started.md) for configuration, CLI and library usage, and [the support matrix](docs/v1.0.0-support-matrix.md) for compatibility and scope limits.
+The owner-approved v1.0.0 server targets are MongoDB Server 8.0 and 9.0, with Node.js 22/24 runtime targets and MongoDB Node.js driver 7.10 as the package baseline. CI checks driver 7.9.1 and 7.10 connectivity. Integration tests exercise standalone and single-node replica-set deployments on Server 8.0/9.0 with the locked driver 7.10; these tests do not establish sharded-cluster support. See [Getting Started](docs/getting-started.md) for configuration, CLI and library usage, and [the support matrix](docs/v1.0.0-support-matrix.md) for compatibility and scope limits.
 
 ## License
 

@@ -6,14 +6,16 @@ import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import process from 'node:process';
 import { after, it as test } from 'mocha';
+import { TransactionMode } from '@migration-script-runner/core';
 import { MongoClient, type Document } from 'mongodb';
 import { MongoConfig, MongoRunner } from '../../dist/index.js';
 import { resolveMongoIntegrationConfig } from './support/mongodb-test-config.ts';
 
-const { uri, expectedServerVersion, databaseNamePrefix } = resolveMongoIntegrationConfig();
+const { uri, expectedServerVersion, expectedTopology, databaseNamePrefix } = resolveMongoIntegrationConfig();
 const repositoryRoot = resolve(__dirname, '../..');
 const runId = randomUUID().replaceAll('-', '');
 const databaseName = `${databaseNamePrefix}_adapter_${runId}`;
+const transactionDatabaseName = `${databaseNamePrefix}_tx_${runId.slice(0, 12)}`;
 const disposableDirectories: string[] = [];
 const client = new MongoClient(uri, { directConnection: true, serverSelectionTimeoutMS: 8000 });
 type StringIdDocument = Document & { _id: string };
@@ -25,7 +27,9 @@ after(async () => {
     await Promise.all([
       client.db(databaseName).dropDatabase(),
       client.db(`${databaseName}_cli`).dropDatabase(),
-      client.db(`${databaseName}_failure`).dropDatabase()
+      client.db(`${databaseName}_failure`).dropDatabase(),
+      client.db(transactionDatabaseName).dropDatabase(),
+      client.db(`${transactionDatabaseName}_failure`).dropDatabase()
     ]);
   } finally {
     await client.close();
@@ -43,13 +47,16 @@ async function createMigrations(files: Record<string, string>): Promise<string> 
   return directory;
 }
 
-function createConfig(folder: string, dbName = databaseName): MongoConfig {
+function createConfig(folder: string, dbName = databaseName, transactional = false): MongoConfig {
   const config = new MongoConfig();
   config.uri = uri;
   config.databaseName = dbName;
   config.folder = folder;
   config.tableName = `schema_version_${runId}`;
   config.beforeMigrateName = null;
+  if (transactional) {
+    config.transaction.mode = TransactionMode.PER_MIGRATION;
+  }
   return config;
 }
 
@@ -211,3 +218,98 @@ test('test configuration rejects a non-loopback URI even if a production URI is 
     MONGODB_URI: uri
   }), /must target unauthenticated loopback MongoDB/);
 });
+
+if (expectedTopology === 'replicaSet') {
+  test(`commits migration writes and history in one replica-set transaction on Server ${expectedServerVersion}`, async () => {
+    const transactionalDatabaseName = transactionDatabaseName;
+    const migrations = await createMigrations({
+      'V202612110004_transaction_success.js': migrationModule(
+        `await db.database.collection('transaction_effect').insertOne({ _id: 'committed' }); return 'committed together';`
+      )
+    });
+    const runner = await MongoRunner.getInstance({
+      config: createConfig(migrations, transactionalDatabaseName, true)
+    });
+
+    try {
+      const result = await runner.migrate();
+      assert.equal(result.success, true);
+      const verificationClient = new MongoClient(uri, { directConnection: true });
+      try {
+        await verificationClient.connect();
+        const verification = verificationClient.db(transactionalDatabaseName);
+        assert.deepEqual(await verification.collection<StringIdDocument>('transaction_effect').findOne({ _id: 'committed' }), {
+          _id: 'committed'
+        });
+        assert.equal(await verification.collection(`schema_version_${runId}`).countDocuments(), 1);
+      } finally {
+        await verificationClient.close();
+      }
+    } finally {
+      await runner.close();
+    }
+  });
+
+  test(`aborts migration writes and history together on replica-set failure on Server ${expectedServerVersion}`, async () => {
+    const transactionalDatabaseName = `${transactionDatabaseName}_failure`;
+    const failureFilename = 'V202612110005_transaction_failure.js';
+    const migrations = await createMigrations({
+      [failureFilename]: migrationModule(
+        `await db.database.collection('transaction_effect').insertOne({ _id: 'aborted' }); throw new Error('intentional transaction failure');`
+      )
+    });
+    const runner = await MongoRunner.getInstance({
+      config: createConfig(migrations, transactionalDatabaseName, true)
+    });
+
+    try {
+      const result = await runner.migrate();
+      assert.equal(result.success, false);
+      const verificationClient = new MongoClient(uri, { directConnection: true });
+      try {
+        await verificationClient.connect();
+        const verification = verificationClient.db(transactionalDatabaseName);
+        assert.isNull(await verification.collection<StringIdDocument>('transaction_effect').findOne({ _id: 'aborted' }));
+        assert.equal(await verification.collection(`schema_version_${runId}`).countDocuments(), 0);
+      } finally {
+        await verificationClient.close();
+      }
+
+      const retryMigrations = await createMigrations({
+        [failureFilename]: migrationModule(
+          `await db.database.collection('transaction_effect').insertOne({ _id: 'retried' }); return 'retried successfully';`
+        )
+      });
+      const retryRunner = await MongoRunner.getInstance({
+        config: createConfig(retryMigrations, transactionalDatabaseName, true)
+      });
+      try {
+        const retryResult = await retryRunner.migrate();
+        assert.equal(retryResult.success, true);
+        const retryVerificationClient = new MongoClient(uri, { directConnection: true });
+        try {
+          await retryVerificationClient.connect();
+          const retryDatabase = retryVerificationClient.db(transactionalDatabaseName);
+          assert.deepEqual(await retryDatabase.collection<StringIdDocument>('transaction_effect').findOne({ _id: 'retried' }), {
+            _id: 'retried'
+          });
+          assert.equal(await retryDatabase.collection(`schema_version_${runId}`).countDocuments(), 1);
+        } finally {
+          await retryVerificationClient.close();
+        }
+      } finally {
+        await retryRunner.close();
+      }
+    } finally {
+      await runner.close();
+    }
+  });
+} else {
+  test(`rejects PER_MIGRATION on standalone Server ${expectedServerVersion}`, async () => {
+    const migrations = resolve(repositoryRoot, 'test/integration/fixtures/empty-migrations');
+    await MongoRunner.getInstance({ config: createConfig(migrations, databaseName, true) }).then(
+      () => assert.fail('Expected standalone transaction configuration to be rejected.'),
+      (error: unknown) => assert.match(String(error), /transactions require a replica set/)
+    );
+  });
+}

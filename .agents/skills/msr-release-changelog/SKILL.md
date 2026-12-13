@@ -11,7 +11,9 @@ Follow [AGENTS.md](../../../AGENTS.md) and MongoDB issue [#10](https://github.co
 
 - Verify package version, published status, merged changes, and target milestone before editing release text.
 - The root `CHANGELOG.md` records the unreleased v1.0.0 scope. No version-migration guide is present; do not assume `docs/version-migration/` exists or create an upgrade guide by default.
-- Summarize only changes traceable to merged issues, code, tests, and package metadata. Do not invent dates, breaking changes, compatibility claims, or issue references.
+- Follow [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/): keep `## [Unreleased]` at the top and use its change categories. Before a release tag exists, do not add a version/date heading or comparison links.
+- Record curated user-visible changes traceable to merged behavior and public docs. Leave repository maintenance history (CI, internal scripts, agent guidance, and contributor policies) out of release notes; link the support matrix for detailed compatibility and operational boundaries.
+- Do not invent dates, breaking changes, compatibility claims, or issue references.
 - Keep the changelog as root release history. Do not describe an unpublished package or draft release as published.
 - Create an upgrade guide only if there is a real pre-release API contract and users who need to upgrade from it, as issue #10 specifies.
 

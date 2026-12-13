@@ -20,7 +20,7 @@ The owner-approved v1.0.0 targets are MongoDB Server `8.0` and `9.0`, with stand
 - `.nycrc` configures TypeScript source-mapped `nyc` coverage and LCOV output at `reports/coverage/lcov.info`; `.husky/pre-commit` runs the strict local coverage gate.
 - `CONTRIBUTING.md` documents local setup and current package and integration commands; `SECURITY.md` and `CODE_OF_CONDUCT.md` describe reporting limitations and community standards.
 - `docs/v1.0.0-support-matrix.md` records approved targets, tested adapter behavior, transaction boundaries, and deferred sharded/backup capabilities.
-- `docs/getting-started.md` documents checkout setup, connection configuration, CLI/library usage, and adapter limits; `README.md` links to it.
+- `docs/README.md` is the user-documentation index. `docs/getting-started.md`, `docs/writing-migrations.md`, and `docs/api-reference.md` document setup, migration behavior, and public exports; the root `CHANGELOG.md` records the unreleased v1.0.0 scope. `README.md` links to these pages.
 - `.agents/skills/` contains MongoDB-specific commit, documentation, GitHub PR/release, changelog, and conditional SonarCloud guidance. The SonarCloud helper requires a project key and organization verified for this repository; its presence does not mean the service is configured.
 
 ## Development Commands

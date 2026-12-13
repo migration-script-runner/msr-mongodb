@@ -2,6 +2,8 @@
 
 MSR MongoDB is the MongoDB adapter for Migration Script Runner Core. The package is not published yet, so these instructions use a repository checkout.
 
+See the [documentation index](README.md) for all guides. The [API reference](api-reference.md) describes public exports, and [Writing migrations](writing-migrations.md) covers migration files and transactional operation limits.
+
 ## Requirements
 
 - Node.js `22` or `24`
@@ -64,7 +66,7 @@ Then run:
 node ./dist/cli.js migrate --folder ./migrations
 ```
 
-The CLI also accepts `--uri <uri>` and `--database-name <name>`. CLI values override the corresponding environment variables. Core's standard `--folder` and `--table-name` options configure migration files and the history collection.
+The CLI also accepts `--uri <uri>` and `--database-name <name>`. CLI values override the corresponding environment variables. Core's standard `--folder` and `--table-name` options configure migration files and the history collection. Run `node ./dist/cli.js --help` to see the supported commands and flags. The migration-file contract and timestamp ordering are described in [Writing migrations](writing-migrations.md).
 
 ## Run migrations from a library
 
@@ -91,6 +93,8 @@ migrate().catch((error) => {
 ```
 
 `migrate()` closes the runner's MongoDB client in a `finally` path. If you use other inherited Core operations, call `await runner.close()` when finished. Run only one migration process per database.
+
+The API example uses package imports that will work after publication or when the package is available in your workspace. See the [API reference](api-reference.md) for config defaults and the runner lifecycle.
 
 ## Validate the adapter
 

@@ -19,7 +19,7 @@ Follow [AGENTS.md](../../../AGENTS.md) and MongoDB issue [#10](https://github.co
 
 ## Documentation navigation
 
-- Current user docs include `README.md`, `docs/README.md`, `docs/getting-started.md`, `docs/writing-migrations.md`, `docs/api-reference.md`, and `docs/v1.0.0-support-matrix.md`. Align links and examples with files actually present.
+- Current user docs include `README.md`, `docs/README.md`, `docs/getting-started.md`, `docs/writing-migrations.md`, `docs/api-reference.md`, and root `SUPPORT-MATRIX.md`. Align links and examples with files actually present.
 - Update navigation when pages are added, moved, or removed. Use relative links for repository docs and verify their targets exist.
 - Keep MongoDB-specific semantics and standalone-only integration evidence distinct from untested replica-set/sharded behavior. Do not transfer claims from other adapters.
 

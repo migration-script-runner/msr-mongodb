@@ -109,4 +109,4 @@ npm run test:integration:replica-set:9.0
 npm run test:integration
 ```
 
-Integration commands require Docker Compose. See [the support matrix](v1.0.0-support-matrix.md) for the exact server, driver and Node.js matrix and limitations.
+Integration commands require Docker Compose. See [the support matrix](../SUPPORT-MATRIX.md) for the exact server, driver and Node.js matrix and limitations.

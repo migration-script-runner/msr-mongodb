@@ -9,4 +9,4 @@ All notable user-facing changes to MSR MongoDB are recorded here. The format fol
 - Initial MSR Core adapter for MongoDB, with typed configuration, a public runner, migration history, and a CLI.
 - Optional per-migration transactions on replica sets. The adapter uses one session for supported migration operations and the matching history write.
 - User guides for installation from a checkout, CLI and library setup, public APIs, and writing migrations.
-- Compatibility and operational boundaries are documented in the [v1.0.0 support matrix](docs/v1.0.0-support-matrix.md), including the Server 8.0/9.0 targets and topology-specific behavior.
+- Compatibility and operational boundaries are documented in the [support matrix](SUPPORT-MATRIX.md), including the Server 8.0/9.0 targets and topology-specific behavior.

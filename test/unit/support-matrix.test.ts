@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { it as test } from 'mocha';
 
-const supportMatrix = readFileSync(resolve(__dirname, '../../docs/v1.0.0-support-matrix.md'), 'utf8');
+const supportMatrix = readFileSync(resolve(__dirname, '../../SUPPORT-MATRIX.md'), 'utf8');
 
 test('support plan distinguishes MongoDB Server targets from driver/runtime versions', () => {
   assert.match(supportMatrix, /MongoDB Server targets.*Server `8\.0` and `9\.0`/s);

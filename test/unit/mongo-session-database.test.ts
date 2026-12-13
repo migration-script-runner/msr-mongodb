@@ -12,9 +12,17 @@ function setup() {
   const session = sessionStub();
   const context = new MongoTransactionContext();
   const seen: unknown[] = [];
+  const invokedOperations: string[] = [];
   const collectionTarget = {
     insertOne: (_document: Document, options?: object) => { seen.push(options); return options; },
     findOne: (_filter: Document, options?: object) => { seen.push(options); return options; },
+    aggregate: () => { invokedOperations.push('aggregate'); },
+    createIndex: () => { invokedOperations.push('createIndex'); },
+    drop: () => { invokedOperations.push('drop'); },
+    dropIndex: () => { invokedOperations.push('dropIndex'); },
+    dropIndexes: () => { invokedOperations.push('dropIndexes'); },
+    estimatedDocumentCount: () => { invokedOperations.push('estimatedDocumentCount'); },
+    listIndexes: () => { invokedOperations.push('listIndexes'); },
     watch: () => undefined,
     collectionName: 'items',
     db: undefined as Db | undefined
@@ -23,6 +31,11 @@ function setup() {
   const database = {
     collection: () => collection,
     command: (_command: Document, options?: object) => { seen.push(options); return options; },
+    createCollection: () => { invokedOperations.push('createCollection'); },
+    dropCollection: () => { invokedOperations.push('dropCollection'); },
+    dropDatabase: () => { invokedOperations.push('dropDatabase'); },
+    listCollections: () => { invokedOperations.push('listCollections'); },
+    stats: () => { invokedOperations.push('stats'); },
     admin: () => ({}),
     client: {},
     s: {},
@@ -31,7 +44,7 @@ function setup() {
   Object.defineProperty(collectionTarget, 'db', { value: database });
   context.activate(session);
   const wrapped = MongoSessionDatabase.wrap(database, context);
-  return { context, database, wrapped, collection, seen, session };
+  return { context, database, wrapped, collection, seen, session, invokedOperations };
 }
 
 test('MongoSessionDatabase adds its session to collection operations with and without options', () => {
@@ -66,6 +79,33 @@ test('MongoSessionDatabase rejects malformed options and unsupported transaction
   assert.throws(() => wrapped.admin(), Error, /not supported inside a migration transaction/);
 });
 
+test('MongoSessionDatabase fails closed before calling operations excluded from transactions', () => {
+  const { wrapped, invokedOperations } = setup();
+  const collection = wrapped.collection('items');
+  const collectionOperations: Array<() => unknown> = [
+    () => collection.aggregate([]),
+    () => collection.createIndex({ _id: 1 }),
+    () => collection.drop(),
+    () => collection.dropIndex('_id_'),
+    () => collection.dropIndexes(),
+    () => collection.estimatedDocumentCount(),
+    () => collection.listIndexes()
+  ];
+  const databaseOperations: Array<() => unknown> = [
+    () => wrapped.command({ ping: 1 }),
+    () => wrapped.createCollection('new_collection'),
+    () => wrapped.dropCollection('items'),
+    () => wrapped.dropDatabase(),
+    () => wrapped.listCollections(),
+    () => wrapped.stats()
+  ];
+
+  for (const operation of [...collectionOperations, ...databaseOperations]) {
+    assert.throws(operation, Error, /not supported inside a migration transaction/);
+  }
+  assert.deepEqual(invokedOperations, []);
+});
+
 test('MongoSessionDatabase blocks raw client access and wraps collection database access', async () => {
   const { wrapped, collection, session, seen, database } = setup();
   assert.throws(() => wrapped.client, Error, /Access to MongoClient is blocked/);
@@ -75,7 +115,7 @@ test('MongoSessionDatabase blocks raw client access and wraps collection databas
   const wrappedCollection = wrapped.collection('items');
   assert.isDefined(wrappedCollection.db);
   assert.throws(() => wrappedCollection.db.client, Error, /Access to MongoClient is blocked/);
-  await wrapped.command({ ping: 1 });
+  await wrapped.collection('items').findOne({});
   assert.equal((seen[0] as { session: ClientSession }).session, session);
   assert.equal(collection.db, database);
 });

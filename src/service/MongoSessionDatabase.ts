@@ -2,18 +2,11 @@ import type { ClientSession, Collection, Db, Document } from 'mongodb';
 import { MongoTransactionContext } from './MongoTransactionContext';
 
 const collectionSessionIndexes: Readonly<Record<string, number>> = {
-  aggregate: 1,
   bulkWrite: 1,
   countDocuments: 1,
-  createIndex: 1,
-  createIndexes: 1,
   deleteMany: 1,
   deleteOne: 1,
   distinct: 2,
-  drop: 0,
-  dropIndex: 1,
-  dropIndexes: 0,
-  estimatedDocumentCount: 0,
   find: 1,
   findOne: 1,
   findOneAndDelete: 1,
@@ -21,19 +14,9 @@ const collectionSessionIndexes: Readonly<Record<string, number>> = {
   findOneAndUpdate: 2,
   insertMany: 1,
   insertOne: 1,
-  listIndexes: 0,
   replaceOne: 2,
   updateMany: 2,
   updateOne: 2
-};
-
-const databaseSessionIndexes: Readonly<Record<string, number>> = {
-  command: 1,
-  createCollection: 1,
-  dropCollection: 1,
-  dropDatabase: 0,
-  listCollections: 1,
-  stats: 0
 };
 
 function withSession(args: unknown[], optionsIndex: number, session: ClientSession): unknown[] {
@@ -60,14 +43,14 @@ function invokeWithSession(
   args: unknown[],
   session: ClientSession
 ): unknown {
-  const index = collectionSessionIndexes[property] ?? databaseSessionIndexes[property];
+  const index = collectionSessionIndexes[property];
   if (index === undefined) {
     throw new Error(`MongoDB operation "${property}" is not supported inside a migration transaction.`);
   }
   return Reflect.apply(value, target, withSession(args, index, session));
 }
 
-/** Wrap MongoDB's Db/Collection API so every supported call joins Core's session. */
+/** Wrap MongoDB APIs with a fail-closed allowlist of transaction-supported CRUD calls. */
 export class MongoSessionDatabase {
   /** Create a session-aware Db facade for migration and schema-history operations. */
   static wrap(database: Db, context: MongoTransactionContext): Db {

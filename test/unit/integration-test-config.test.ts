@@ -11,6 +11,20 @@ test('accepts the dedicated loopback integration URI and approved Server line', 
   assert.deepEqual(resolveMongoIntegrationConfig(safeEnvironment), {
     uri: 'mongodb://127.0.0.1:27018',
     expectedServerVersion: '8.0',
+    expectedTopology: 'standalone',
+    databaseNamePrefix: 'msr_mongodb_it'
+  });
+});
+
+test('accepts only the explicit direct connection used by the isolated replica-set service', () => {
+  assert.deepEqual(resolveMongoIntegrationConfig({
+    ...safeEnvironment,
+    MSR_MONGODB_TEST_URI: 'mongodb://127.0.0.1:27018/?directConnection=true',
+    MSR_MONGODB_EXPECTED_TOPOLOGY: 'replicaSet'
+  }), {
+    uri: 'mongodb://127.0.0.1:27018/?directConnection=true',
+    expectedServerVersion: '8.0',
+    expectedTopology: 'replicaSet',
     databaseNamePrefix: 'msr_mongodb_it'
   });
 });
@@ -47,5 +61,13 @@ test('rejects Server versions outside the owner-approved 8.0 and 9.0 target line
     () => resolveMongoIntegrationConfig({ ...safeEnvironment, MSR_MONGODB_EXPECTED_SERVER_VERSION: '7.0' }),
     Error,
     'MSR_MONGODB_EXPECTED_SERVER_VERSION must be 8.0 or 9.0.'
+  );
+});
+
+test('rejects an unrecognized topology setting', () => {
+  assert.throws(
+    () => resolveMongoIntegrationConfig({ ...safeEnvironment, MSR_MONGODB_EXPECTED_TOPOLOGY: 'sharded' }),
+    Error,
+    /must target unauthenticated loopback MongoDB/
   );
 });

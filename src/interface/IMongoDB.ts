@@ -1,11 +1,13 @@
-import type { IDB } from '@migration-script-runner/core';
-import type { Db } from 'mongodb';
+import type { ICallbackTransactionalDB } from '@migration-script-runner/core';
+import type { ClientSession, Db } from 'mongodb';
 
 /**
  * MongoDB database operations exposed to migration scripts.
  *
- * The adapter deliberately exposes a database handle without a session or
- * transaction API. Migration scripts use the MongoDB Node.js driver directly.
+ * Migration scripts use the MongoDB Node.js driver API. When Core's
+ * `PER_MIGRATION` mode is enabled, the adapter injects its private transaction
+ * session into supported operations and rejects access paths that could bypass
+ * that session.
  *
  * @example
  * ```typescript
@@ -19,7 +21,7 @@ import type { Db } from 'mongodb';
  *
  * @public
  */
-export interface IMongoDB extends IDB {
+export interface IMongoDB extends ICallbackTransactionalDB<ClientSession> {
   /** MongoDB database selected by the adapter configuration. */
   readonly database: Db;
 }

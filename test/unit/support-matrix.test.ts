@@ -16,6 +16,7 @@ test('server smoke checks are distinguished from adapter behavior coverage', () 
   assert.match(supportMatrix, /pinned MongoDB Server images are `8\.0\.40` and `9\.0\.9`/);
   assert.match(supportMatrix, /do not test adapter migration behavior/);
   assert.match(supportMatrix, /Driver `7\.6` is not used in CI because the official driver release notes report security fixes/);
-  assert.match(supportMatrix, /local integration suite runs the public API and CLI against disposable \*\*standalone\*\* services/);
-  assert.match(supportMatrix, /does not establish replica-set, sharded, or wider deployment support/);
+  assert.match(supportMatrix, /integration suite runs public API and CLI migrations against disposable standalone services/);
+  assert.match(supportMatrix, /transaction scenarios against single-node replica-set services at both server versions/);
+  assert.match(supportMatrix, /does not establish multi-member failover or sharded-cluster support/);
 });

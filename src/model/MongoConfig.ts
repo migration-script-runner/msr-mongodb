@@ -16,9 +16,11 @@ import {
  * `MSR_MONGODB_DATABASE_NAME` environment variables. The URI is never included
  * in adapter log messages or connection errors.
  *
- * The defaults disable transactions, automatic backup/rollback, and locking.
- * This matches the initial adapter boundary; run only one migration process
- * against a database and arrange a MongoDB backup outside MSR before running.
+ * Transactions default to disabled. Optional per-migration transactions
+ * require a replica set; standalone deployments do not support them. Automatic
+ * backup/rollback and distributed locking remain disabled. Run only one
+ * migration process against a database and arrange a MongoDB backup outside
+ * MSR before running.
  *
  * @example
  * ```typescript
@@ -39,13 +41,14 @@ export class MongoConfig extends Config {
   databaseName = '';
 
   /**
-   * Create configuration with the currently supported v1 defaults.
+ * Create configuration with the supported v1 defaults.
    *
-   * @returns A MongoDB config with non-transactional, no-backup defaults.
+ * @returns A MongoDB config with transactions disabled and manual backups.
    */
   constructor() {
     super();
     this.transaction.mode = TransactionMode.NONE;
+    this.transaction.isolation = undefined;
     this.rollbackStrategy = RollbackStrategy.NONE;
     this.backupMode = BackupMode.MANUAL;
     this.locking.enabled = false;
@@ -89,10 +92,11 @@ export class MongoConfigLoader extends ConfigLoader<MongoConfig> {
 }
 
 /**
- * Reject Core modes that this initial adapter does not implement.
+ * Reject Core modes that this adapter does not implement.
  *
  * @param config - Resolved MongoDB configuration.
- * @throws {Error} If transactions, automatic backup/rollback, or locking are enabled.
+ * @throws {Error} If an unsupported transaction mode, automatic backup/rollback,
+ * or locking is enabled.
  */
 export function assertSupportedMongoConfig(config: MongoConfig): void {
   if (config.uri.trim().length === 0) {
@@ -103,8 +107,12 @@ export function assertSupportedMongoConfig(config: MongoConfig): void {
     throw new TypeError('MongoDB database name is required; set MSR_MONGODB_DATABASE_NAME or pass --database-name.');
   }
 
-  if (config.transaction.mode !== TransactionMode.NONE) {
-    throw new Error('MongoDB transactions are not supported by this adapter. Set transaction.mode to NONE.');
+  if (config.transaction.mode === TransactionMode.PER_BATCH) {
+    throw new Error('MongoDB supports only PER_MIGRATION transactions. Set transaction.mode to PER_MIGRATION or NONE.');
+  }
+
+  if (config.transaction.mode === TransactionMode.PER_MIGRATION && config.transaction.isolation !== undefined) {
+    throw new Error('MongoDB transaction isolation is controlled by MongoDB. Leave transaction.isolation undefined.');
   }
 
   if (config.rollbackStrategy !== RollbackStrategy.NONE || config.backupMode !== BackupMode.MANUAL) {

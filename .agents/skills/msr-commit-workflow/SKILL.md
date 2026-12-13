@@ -30,5 +30,5 @@ Determine the issue number from the current task or explicit context. Do not gue
 
 - Inspect the staged file list and run `git diff --cached --check`.
 - Read `.husky/pre-commit`; let it run and fix failures instead of bypassing it. This repository's hook runs `npm run test:coverage:strict`, which builds and type-checks source/tests, runs lint and repository-script tests, runs unit/package and isolated MongoDB integration suites, and enforces 100% statements, branches, functions, and lines locally.
-- The integration part requires Docker Compose and tests the pinned standalone MongoDB Server 8.0 and 9.0 services. The hook does not build a documentation site; `npm run docs:check` runs Markdown lint for the README and checked-in docs.
+- The integration part requires Docker Compose and tests pinned standalone and single-node replica-set MongoDB Server 8.0 and 9.0 services. Replica-set runs cover per-migration commit/abort atomicity; they do not cover multi-member failover. The hook does not build a documentation site; `npm run docs:check` runs Markdown lint for the README and checked-in docs.
 - After committing, verify the commit message and author and inspect `git status`. Report the commit hash and worktree state. Push only when separately authorized.

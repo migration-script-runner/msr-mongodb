@@ -4,6 +4,7 @@ import process from 'node:process';
 import {
   BackupMode,
   DuplicateTimestampMode,
+  IsolationLevel,
   RollbackStrategy,
   TransactionMode
 } from '@migration-script-runner/core';
@@ -20,6 +21,7 @@ function validConfig() {
 test('MongoConfig selects safe non-transactional adapter defaults', () => {
   const config = new MongoConfig();
   assert.equal(config.transaction.mode, TransactionMode.NONE);
+  assert.isUndefined(config.transaction.isolation);
   assert.equal(config.rollbackStrategy, RollbackStrategy.NONE);
   assert.equal(config.backupMode, BackupMode.MANUAL);
   assert.equal(config.locking.enabled, false);
@@ -56,10 +58,18 @@ test('MongoConfig rejects missing connection settings with specific type errors'
   assert.throws(() => assertSupportedMongoConfig(config), TypeError, /database name is required/);
 });
 
-test('MongoConfig rejects Core transaction, backup, rollback, and locking modes it cannot execute', () => {
+test('MongoConfig accepts per-migration and rejects unsupported transaction, backup, rollback, and locking modes', () => {
   const config = validConfig();
   config.transaction.mode = TransactionMode.PER_MIGRATION;
-  assert.throws(() => assertSupportedMongoConfig(config), Error, /transactions are not supported/);
+  assert.doesNotThrow(() => assertSupportedMongoConfig(config));
+
+  config.transaction.mode = TransactionMode.PER_BATCH;
+  assert.throws(() => assertSupportedMongoConfig(config), Error, /supports only PER_MIGRATION/);
+
+  config.transaction.mode = TransactionMode.PER_MIGRATION;
+  config.transaction.isolation = IsolationLevel.SERIALIZABLE;
+  assert.throws(() => assertSupportedMongoConfig(config), Error, /Leave transaction\.isolation undefined/);
+  config.transaction.isolation = undefined;
 
   config.transaction.mode = TransactionMode.NONE;
   config.rollbackStrategy = RollbackStrategy.BACKUP;

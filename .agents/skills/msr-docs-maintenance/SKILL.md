@@ -11,10 +11,12 @@ Use this skill to locate the right documentation, keep it aligned with the adapt
 
 - `README.md` is the repository landing page. Keep its package status, MongoDB Server/driver/Node matrix, and links aligned with current code and release status.
 - `docs/getting-started.md` covers installation, connection configuration, CLI and library usage, and current adapter limits.
-- `docs/v1.0.0-support-matrix.md` records owner-approved targets, tested behavior, and unresolved topology/transaction/backup decisions.
+- `docs/README.md` is the user-documentation index; `docs/writing-migrations.md` describes migration behavior and the transaction operation allowlist; `docs/api-reference.md` documents public exports and lifecycle.
+- `SUPPORT-MATRIX.md` records owner-approved targets, tested behavior, and deferred topology/transaction/backup capabilities.
+- `CHANGELOG.md` records merged v1.0.0 scope as unreleased until publication.
 - `CONTRIBUTING.md` documents development setup, scripts, the isolated MongoDB services, and local coverage gate.
 - `SECURITY.md` describes the current reporting limitation. Do not direct vulnerability details to a public issue.
-- `CHANGELOG.md` and additional user guides are not present in the current checkout. MongoDB issue [#10](https://github.com/migration-script-runner/msr-mongodb/issues/10) owns the v1.0.0 user-documentation and changelog work. Do not claim those files or a docs site exist until they are added and verified.
+- There is no generated documentation site/build in the current package. Do not claim a docs build or published site exists unless tooling is added and verified.
 
 ## Choose affected pages
 

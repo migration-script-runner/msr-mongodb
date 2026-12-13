@@ -35,19 +35,19 @@ The integration suite runs public API and CLI migrations against disposable stan
 - Core's database locking provider is optional; without one, concurrent migration runners can conflict. Core's backup handler is optional; this checkout has no MongoDB backup/restore implementation.
 - Core's async adapter guide demonstrates asynchronous creation of a Mongo client from configuration, but does not define a Mongo-client shutdown lifecycle for the adapter.
 
-## Recommended v1.0.0 boundary
+## Owner-approved v1.0.0 boundary
 
 The owner has confirmed MongoDB Server `8.0` and `9.0` as v1 targets, Node.js `22` and `24`, driver `7.10` as the package baseline, lower CI smoke endpoint `7.9.1`, and one migration runner at a time per database. The owner also approved standalone and replica-set support, optional per-migration transactions on replica sets, deferred sharded clusters, and operator-managed backups. The implementation and integration tests below define the current tested boundary.
 
 ### Supported in v1.0.0
 
-| Area | Recommended support | Why / acceptance boundary |
+| Area | Owner-approved v1.0.0 decision | Evidence / validation boundary |
 | --- | --- | --- |
-| Runtime and driver | Node.js `22` and `24`; keep driver `7.10` as the package baseline and run connection smoke checks at `7.9.1` and `7.10.0`. Recheck current security advisories and compatibility before v1.0.0. | Core `1.0.0` requires Node `>=22`; the official driver compatibility table marks `22/24` compatible with driver `7.x` and MongoDB Server `9.0`/`8.0`. |
-| Server versions | **Owner-confirmed targets:** MongoDB Server `8.0` and `9.0`. The CI smoke matrix pairs both server lines with drivers `7.9.1` and `7.10.0` and Node.js `22` and `24`. | The upstream driver compatibility table marks these combinations compatible. The smoke tests do not cover adapter behavior; they are not server support certification. |
-| Topology | Support standalone deployments with transactions disabled, and replica sets with transactions disabled or `PER_MIGRATION`. The adapter fails fast when `PER_MIGRATION` is requested on standalone. | Owner-confirmed topology scope; dedicated isolated tests exercise each mode. |
+| Runtime and driver | Node.js `22` and `24`; package baseline driver `7.10`; CI connection smoke endpoints `7.9.1` and `7.10.0`. | Core `1.0.0` requires Node `>=22`; the official driver compatibility table marks `22/24` compatible with driver `7.x` and MongoDB Server `9.0`/`8.0`. |
+| Server versions | **Owner-approved targets:** MongoDB Server `8.0` and `9.0`. The CI smoke matrix pairs both server lines with drivers `7.9.1` and `7.10.0` and Node.js `22` and `24`. | The upstream driver compatibility table marks these combinations compatible. The smoke tests do not cover adapter behavior; they are not server support certification. |
+| Topology | Support standalone deployments with transactions disabled, and replica sets with transactions disabled or `PER_MIGRATION`. The adapter fails fast when `PER_MIGRATION` is requested on standalone. Sharded clusters are deferred. | Owner-approved topology scope; dedicated isolated tests exercise standalone and single-node replica-set modes. |
 | Authentication/configuration | Caller-supplied connection URI; document SCRAM-SHA-256 and TLS. Source credentials from caller configuration/secret management; never log the URI or secrets. | SCRAM is broadly available across Community, Enterprise, and Atlas. URI auth credentials have encoding requirements. Treat this as the first tested path, not the only mechanism the driver can support. |
-| Client lifecycle | Reuse one `MongoClient` and pool per runner/process, then close it through an explicit, documented owner/API lifecycle. | The driver owns sockets, pools, sessions, and transactions; Core's adapter guide does not specify who closes the Mongo client. |
+| Client lifecycle | Reuse one `MongoClient` and pool per runner/process; `migrate()` closes the client in `finally`, and callers using other inherited Core operations call `close()`. | Verified in `MongoRunner` and its lifecycle tests. |
 | History and ordering | Persist Core's migration metadata, including checksum when supplied. Enforce unique numeric timestamps in history and configure Core's duplicate timestamp validation to `ERROR`. New migrations intended to run must have timestamps above the greatest recorded value. Preserve Core's selection behavior; do not silently reorder or retry. | Core uses `timestamp` as migration identity for selection, runs ascending, ignores new timestamps below the greatest recorded value, and defaults duplicate-file validation to `WARN`. |
 | Failure behavior | Stop on the first failed migration. In replica-set `PER_MIGRATION`, abort both migration writes and history. With transactions disabled, partial writes may remain without history and require repair before rerunning. | Core persists the record after `up()` succeeds; the adapter facade enlists both paths when a transaction is active. |
 | Concurrency | **Owner-confirmed limit:** allow one migration runner at a time per target database. | Core locking is optional and no Mongo locking implementation exists; concurrent runners can race. |
@@ -65,7 +65,7 @@ The owner has confirmed MongoDB Server `8.0` and `9.0` as v1 targets, Node.js `2
 | Node.js `26` | Defer support claim and CI until the official driver compatibility matrix includes it. | Node `26` is LTS but is absent from the driver's current compatibility table. |
 | Authentication mechanisms beyond SCRAM-SHA-256 + TLS | Defer support claims for X.509, AWS IAM, OIDC, LDAP, and Kerberos until individually tested and documented by deployment/edition. | Availability depends on hosting and MongoDB edition; driver support alone is not adapter verification. |
 
-### Unsupported under the proposed v1 contract
+### Unsupported under the owner-approved v1 contract
 
 | Capability | Boundary | Basis |
 | --- | --- | --- |
@@ -79,11 +79,11 @@ The owner has confirmed MongoDB Server `8.0` and `9.0` as v1 targets, Node.js `2
 
 The owner approved optional `PER_MIGRATION` transactions for replica sets and standalone fast-fail. The adapter uses Core's transaction provider hook and a private, shared session context so allowlisted collection CRUD calls through `db.database` and history CRUD use the same `ClientSession`. The allowlist deliberately excludes `aggregate`, generic commands, collection/index listing and DDL/deletion, `stats`, `estimatedDocumentCount`, and change streams. MongoDB's transaction operation table allows only specific CRUD, informational, and administration operations; aggregation pipelines can also contain restricted stages. Rather than expose operations the facade cannot safely validate, it rejects them before driver invocation. See [MongoDB operations in transactions](https://www.mongodb.com/docs/manual/core/transactions-operations/). Commit writes both atomically; migration failure aborts both. Transactional scripts cannot run parallel operations on one session or access raw client internals. A migration body is not automatically retried. Transactions on sharded clusters remain outside v1 support; do not infer them from driver or server capabilities.
 
-## Remaining owner decisions
+## Owner decision status
 
-The Server `8.0`/`9.0` targets, Node.js `22/24`, driver `7.10` package baseline, lower CI smoke endpoint `7.9.1`, one-runner limit, standalone/replica-set topology scope, replica-set transaction behavior, and operator-managed backups are owner-confirmed. Sharded support and adapter-managed backup/restore remain deferred; no unresolved owner decision blocks this issue.
+The Server `8.0`/`9.0` targets, Node.js `22/24`, driver `7.10` package baseline, lower CI smoke endpoint `7.9.1`, one-runner limit, standalone/replica-set topology scope, replica-set transaction behavior, and operator-managed backups are owner-confirmed. Sharded support and adapter-managed backup/restore are outside v1.0.0. No unresolved owner decision blocks the documented boundary.
 
-SCRAM-SHA-256 + TLS, fail-fast/no whole-migration retry, timestamp identity/order, one reusable client with explicit close, and isolated test data are implementation requirements recommended by this review; no separate product decision is needed unless the owner wants to change those boundaries.
+The remaining rows describe implemented configuration, history, and operational behavior verified against the current package and tests. They do not add separate product decisions beyond the approved v1.0.0 support boundary above.
 
 ## References
 
